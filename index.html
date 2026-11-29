@@ -1,0 +1,2453 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CAR GAME: Balapan Aljabar</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka untuk judul balap & Plus Jakarta Sans untuk keterbacaan soal matematika -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* =========================================================
+           CUSTOM STYLES & ANIMATIONS (LOW-POLY RACING THEME 4x1)
+           ========================================================= */
+        :root {
+            --font-display: 'Fredoka', sans-serif;
+            --font-body: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        body {
+            font-family: var(--font-body);
+            background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 45%, #fef9c3 100%);
+            color: #0f172a;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        .font-display {
+            font-family: var(--font-display);
+        }
+
+        /* Background Low-Poly Geometric Pattern */
+        .bg-lowpoly {
+            background-color: #0ea5e9;
+            background-image: 
+                linear-gradient(125deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0) 40%),
+                linear-gradient(235deg, rgba(14,165,233,0.4) 0%, rgba(2,132,199,0.85) 100%),
+                repeating-linear-gradient(60deg, rgba(255,255,255,0.06) 0px, rgba(255,255,255,0.06) 40px, transparent 40px, transparent 80px);
+        }
+
+        /* 3D Arcade Racing Buttons */
+        .btn-arcade {
+            font-family: var(--font-display);
+            transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease, filter 0.15s ease;
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.22), 0 8px 18px rgba(0, 0, 0, 0.12);
+        }
+        .btn-arcade:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.05);
+            box-shadow: 0 7px 0 rgba(0, 0, 0, 0.22), 0 12px 22px rgba(0, 0, 0, 0.16);
+        }
+        .btn-arcade:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.22), 0 4px 8px rgba(0, 0, 0, 0.12);
+        }
+
+        /* Option Answer Button (Besar & Mudah Disentuh di Kolom Vertikal) */
+        .btn-option {
+            transition: all 0.12s ease;
+            box-shadow: 0 3px 0 rgba(15, 23, 42, 0.14);
+        }
+        .btn-option:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 0 rgba(15, 23, 42, 0.18);
+        }
+        .btn-option:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 rgba(15, 23, 42, 0.14);
+        }
+
+        /* Animations */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: floatSlow 3s ease-in-out infinite;
+        }
+
+        @keyframes shakeRed {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-7px); }
+            40% { transform: translateX(7px); }
+            60% { transform: translateX(-5px); }
+            80% { transform: translateX(5px); }
+        }
+        .animate-shake {
+            animation: shakeRed 0.4s ease-in-out;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.88); opacity: 0; }
+            70% { transform: scale(1.03); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* Checkered Flag Pattern */
+        .bg-checkered {
+            background-image: 
+                linear-gradient(45deg, #1e293b 25%, transparent 25%), 
+                linear-gradient(-45deg, #1e293b 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #1e293b 75%), 
+                linear-gradient(-45deg, transparent 75%, #1e293b 75%);
+            background-size: 16px 16px;
+            background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+            background-color: #ffffff;
+        }
+
+        /* Split-Screen 4x1 Arena Layout (4 Kolom Sejajar x 1 Baris, Penuh 100vh) */
+        .game-grid-4x1 {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            grid-template-rows: 1fr;
+            gap: 0.5rem;
+            padding: 0.5rem;
+            flex: 1 1 0%;
+            min-height: 0;
+            width: 100%;
+        }
+
+        /* Responsif khusus layar ponsel sempit agar tetap bisa dimainkan */
+        @media (max-width: 767px) {
+            #view-game {
+                height: auto !important;
+                min-height: 100vh;
+                overflow-y: auto !important;
+            }
+            .game-grid-4x1 {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                grid-template-rows: repeat(2, minmax(380px, 1fr));
+                height: auto;
+            }
+        }
+        @media (max-width: 480px) {
+            .game-grid-4x1 {
+                grid-template-columns: 1fr;
+                grid-template-rows: repeat(4, minmax(360px, 1fr));
+            }
+        }
+
+        /* Math formatting */
+        .math-expr {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-weight: 800;
+            letter-spacing: 0.01em;
+        }
+        .math-expr sup {
+            font-size: 0.68em;
+            vertical-align: super;
+            line-height: 0;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e2e8f0;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- =========================================================
+         HALAMAN 1: HALAMAN JUDUL (TITLE SCREEN)
+         ========================================================= -->
+    <section id="view-title" class="min-h-screen flex flex-col justify-between bg-lowpoly relative overflow-hidden">
+        <!-- Dekorasi Awan Low-Poly -->
+        <div class="absolute inset-0 pointer-events-none overflow-hidden">
+            <svg class="absolute top-6 left-8 w-36 opacity-30 animate-float" viewBox="0 0 160 60" fill="white">
+                <polygon points="10,50 40,15 80,25 110,10 150,50" />
+                <polygon points="40,15 80,25 65,50" fill="#e0f2fe" />
+            </svg>
+            <svg class="absolute top-16 right-12 w-48 opacity-25 animate-float" style="animation-delay: 1.2s;" viewBox="0 0 160 60" fill="white">
+                <polygon points="5,55 45,10 95,20 130,5 155,55" />
+                <polygon points="95,20 130,5 120,55" fill="#bae6fd" />
+            </svg>
+        </div>
+
+        <!-- Header Top Bar -->
+        <header class="relative z-10 flex items-center justify-between px-4 sm:px-8 pt-4">
+            <div class="inline-flex items-center gap-2 bg-white/20 backdrop-blur-md border border-white/30 px-4 py-1.5 rounded-full text-white font-semibold text-xs sm:text-sm shadow-sm">
+                <span class="w-2.5 h-2.5 rounded-full bg-yellow-300 animate-pulse"></span>
+                Game Edukasi Matematika • Aljabar SMP
+            </div>
+            <button onclick="SoundManager.toggleMute()" class="mute-btn bg-white/20 hover:bg-white/30 backdrop-blur-md border border-white/30 text-white px-3.5 py-1.5 rounded-full text-sm font-bold flex items-center gap-2 transition">
+                <span class="mute-icon">🔊</span>
+                <span class="hidden sm:inline mute-label">Suara Aktif</span>
+            </button>
+        </header>
+
+        <!-- Konten Utama Title Screen -->
+        <main class="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-4 max-w-5xl mx-auto w-full text-center">
+            <!-- Badge Judul -->
+            <div class="inline-block bg-yellow-400 text-slate-900 font-display font-bold text-xs sm:text-sm uppercase tracking-wider px-4 py-1 rounded-full shadow-md mb-3 border-2 border-yellow-200">
+                🏁 Balapan 4 Pemain Split-Screen 4×1
+            </div>
+
+            <h1 class="font-display text-4xl sm:text-6xl md:text-7xl font-bold text-white drop-shadow-[0_5px_0_rgba(15,23,42,0.35)] tracking-tight leading-tight">
+                CAR GAME:<br>
+                <span class="text-yellow-300">Balapan Aljabar</span>
+            </h1>
+
+            <p class="mt-3 text-sky-50 text-sm sm:text-lg max-w-2xl font-medium drop-shadow-sm">
+                Adu kecepatan 4 mobil low-poly berdampingan di 4 jalur paralel melintasi pos misterius <span class="inline-block bg-yellow-400 text-slate-900 font-bold px-2 py-0.5 rounded-md mx-0.5">?</span> dengan menaklukkan soal <strong>Unsur-Unsur Bentuk Aljabar</strong>!
+            </p>
+
+            <!-- Banner Animasi Canvas Mobil Low-Poly -->
+            <div class="w-full max-w-4xl mt-5 rounded-3xl overflow-hidden shadow-2xl border-4 border-white/40 bg-sky-200 relative">
+                <canvas id="title-canvas" class="w-full h-40 sm:h-48 block"></canvas>
+                <div class="absolute bottom-2 right-3 bg-slate-900/60 backdrop-blur-sm text-white text-[11px] font-semibold px-3 py-1 rounded-full">
+                    ✨ 4 Karakter Mobil Low-Poly
+                </div>
+            </div>
+
+            <!-- Penjelasan Singkat Cara Bermain -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full max-w-4xl mt-5 text-left">
+                <div class="bg-white/95 backdrop-blur rounded-2xl p-3.5 shadow-lg border-b-4 border-sky-300 flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center font-display font-bold text-lg shrink-0">4×1</div>
+                    <div>
+                        <h3 class="font-display font-bold text-slate-800 text-sm sm:text-base">4 Kolom Sejajar</h3>
+                        <p class="text-xs text-slate-600 leading-snug">4 pemain berdiri berdampingan dan berlomba serentak di 4 jalur vertikal independen.</p>
+                    </div>
+                </div>
+                <div class="bg-white/95 backdrop-blur rounded-2xl p-3.5 shadow-lg border-b-4 border-amber-300 flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center font-display font-bold text-xl shrink-0">?</div>
+                    <div>
+                        <h3 class="font-display font-bold text-slate-800 text-sm sm:text-base">4 Pos Kotak Misteri</h3>
+                        <p class="text-xs text-slate-600 leading-snug">Tabrak pos <strong>?</strong>, jawab soal aljabar dengan benar untuk <em>turbo boost</em> menuju Finish!</p>
+                    </div>
+                </div>
+                <div class="bg-white/95 backdrop-blur rounded-2xl p-3.5 shadow-lg border-b-4 border-emerald-300 flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center font-display font-bold text-xl shrink-0">x²</div>
+                    <div>
+                        <h3 class="font-display font-bold text-slate-800 text-sm sm:text-base">Soal Unik Tiap Pemain</h3>
+                        <p class="text-xs text-slate-600 leading-snug">Keempat pemain dijamin mendapat soal Unsur Aljabar yang berbeda dan tidak pernah sama.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tombol Mulai -->
+            <div class="mt-6 mb-4">
+                <button onclick="App.goToDashboard()" class="btn-arcade bg-gradient-to-b from-yellow-300 to-amber-400 text-slate-900 text-xl sm:text-2xl font-bold px-10 sm:px-14 py-4 rounded-2xl border-2 border-yellow-100 flex items-center gap-3 mx-auto">
+                    <span>MULAI BERMAIN</span>
+                    <span class="text-2xl">🏎️💨</span>
+                </button>
+            </div>
+        </main>
+
+        <!-- Footer Strip Kotak-Kotak Finish -->
+        <div class="h-4 w-full bg-checkered opacity-85"></div>
+    </section>
+
+    <!-- =========================================================
+         HALAMAN 2: HALAMAN DASHBOARD (SETUP & PEMILIHAN)
+         ========================================================= -->
+    <section id="view-dashboard" class="hidden min-h-screen flex-col bg-slate-100">
+        <!-- Header Dashboard -->
+        <header class="bg-white border-b border-slate-200 shadow-sm sticky top-0 z-20">
+            <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <button onclick="App.goToTitle()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3.5 py-2 rounded-xl text-sm flex items-center gap-1.5 transition">
+                        <span>←</span> Kembali
+                    </button>
+                    <div>
+                        <h2 class="font-display font-bold text-xl sm:text-2xl text-slate-800 leading-none">Garasi & Pengaturan Balapan</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Pilih tingkat kesulitan dan mobil low-poly untuk keempat pemain (Kolom 1–4)</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="SoundManager.toggleMute()" class="mute-btn bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl text-sm font-bold flex items-center gap-1.5 transition">
+                        <span class="mute-icon">🔊</span>
+                    </button>
+                    <button onclick="App.startRace()" class="btn-arcade bg-gradient-to-b from-emerald-400 to-emerald-600 text-white font-bold px-6 py-2.5 rounded-xl text-base flex items-center gap-2">
+                        <span>Mulai Balapan!</span>
+                        <span>🏁</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Isi Dashboard -->
+        <main class="max-w-7xl mx-auto w-full px-4 py-5 flex-1 flex flex-col gap-6">
+            <!-- Bagian 1: Pilihan Tingkat Kesulitan -->
+            <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-slate-200">
+                <div class="flex items-center gap-2 mb-3">
+                    <span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center font-display font-bold">1</span>
+                    <h3 class="font-display font-bold text-lg text-slate-800">Pilih Tingkat Kesulitan Soal</h3>
+                </div>
+                <div id="difficulty-cards" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <!-- Diisi via JS -->
+                </div>
+            </div>
+
+            <!-- Bagian 2: Pengaturan 4 Pemain -->
+            <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-slate-200">
+                <div class="flex items-center justify-between flex-wrap gap-2 mb-4">
+                    <div class="flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center font-display font-bold">2</span>
+                        <h3 class="font-display font-bold text-lg text-slate-800">Pengaturan 4 Pemain & Pilihan Mobil Low-Poly</h3>
+                    </div>
+                    <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
+                        Urutan Kolom 1 hingga 4 dari kiri ke kanan
+                    </span>
+                </div>
+
+                <div id="player-setup-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- 4 Kartu Pemain di-render via JS -->
+                </div>
+            </div>
+
+            <!-- Tombol Bawah -->
+            <div class="flex items-center justify-center gap-4 pb-6">
+                <button onclick="App.goToTitle()" class="bg-white hover:bg-slate-50 text-slate-700 border-2 border-slate-200 font-display font-bold px-6 py-3.5 rounded-2xl transition">
+                    ← Halaman Judul
+                </button>
+                <button onclick="App.startRace()" class="btn-arcade bg-gradient-to-b from-emerald-400 to-emerald-600 text-white font-bold text-lg sm:text-xl px-10 py-3.5 rounded-2xl flex items-center gap-2.5">
+                    <span>MULAI BALAPAN!</span>
+                    <span>🚀</span>
+                </button>
+            </div>
+        </main>
+    </section>
+
+    <!-- =========================================================
+         HALAMAN 3: HALAMAN PERMAINAN (SPLIT-SCREEN 4x1)
+         ========================================================= -->
+    <section id="view-game" class="hidden h-screen w-screen overflow-hidden flex-col bg-slate-900 select-none">
+        <!-- Header & Mini-Track Global Ringkas -->
+        <header class="bg-slate-800 border-b border-slate-700 px-3 py-1.5 flex items-center gap-3 shadow-md z-30 shrink-0">
+            <!-- Info Level Kiri -->
+            <div class="flex items-center gap-2 shrink-0">
+                <span class="font-display font-bold text-yellow-400 text-sm sm:text-base tracking-wide">🏁 BALAPAN</span>
+                <span id="game-level-badge" class="text-[10px] sm:text-[11px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">MUDAH</span>
+            </div>
+
+            <!-- MINI-TRACK / RADAR BALAPAN GLOBAL -->
+            <div class="flex-1 bg-slate-900/90 rounded-xl border border-slate-700 px-3.5 py-1 relative overflow-hidden min-w-0">
+                <div class="relative h-8 flex items-center">
+                    <!-- Garis Lintasan Mini -->
+                    <div class="w-full h-2 bg-slate-700 rounded-full relative">
+                        <span class="absolute left-0 -top-3 text-[8px] font-bold text-slate-400">START</span>
+                        <!-- 4 Pos (?) -->
+                        <div class="absolute left-[20%] -translate-x-1/2 -top-1.5 w-4 h-4 rounded bg-amber-400 text-slate-900 font-display font-bold text-[10px] flex items-center justify-center shadow border border-yellow-200">?</div>
+                        <div class="absolute left-[40%] -translate-x-1/2 -top-1.5 w-4 h-4 rounded bg-amber-400 text-slate-900 font-display font-bold text-[10px] flex items-center justify-center shadow border border-yellow-200">?</div>
+                        <div class="absolute left-[60%] -translate-x-1/2 -top-1.5 w-4 h-4 rounded bg-amber-400 text-slate-900 font-display font-bold text-[10px] flex items-center justify-center shadow border border-yellow-200">?</div>
+                        <div class="absolute left-[80%] -translate-x-1/2 -top-1.5 w-4 h-4 rounded bg-amber-400 text-slate-900 font-display font-bold text-[10px] flex items-center justify-center shadow border border-yellow-200">?</div>
+                        <span class="absolute right-0 -top-3 text-[8px] font-bold text-emerald-400">FINISH 🏁</span>
+                    </div>
+                    <!-- Layer Ikon 4 Mobil Real-Time -->
+                    <div id="mini-track-cars" class="absolute inset-0 pointer-events-none"></div>
+                </div>
+            </div>
+
+            <!-- Tombol Kontrol Kanan -->
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="SoundManager.toggleMute()" class="mute-btn bg-slate-700 hover:bg-slate-600 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition" title="Suara">
+                    <span class="mute-icon">🔊</span>
+                </button>
+                <button onclick="GameEngine.togglePause()" class="bg-amber-400 hover:bg-amber-300 text-slate-900 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition">
+                    <span>⏸</span> <span class="hidden lg:inline">Pause</span>
+                </button>
+                <button onclick="GameEngine.restartRace()" class="bg-sky-500 hover:bg-sky-400 text-white px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition">
+                    <span>↻</span> <span class="hidden lg:inline">Ulang</span>
+                </button>
+                <button onclick="App.confirmExitToDashboard()" class="bg-rose-500 hover:bg-rose-400 text-white px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition">
+                    <span>←</span> <span class="hidden lg:inline">Keluar</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- AREA UTAMA: SPLIT-SCREEN 4x1 (4 KOLOM SEJAJAR × 1 BARIS) -->
+        <main id="split-screen-grid" class="game-grid-4x1 bg-slate-900 relative">
+            <!-- 4 Kolom Pemain di-render via JS -->
+        </main>
+
+        <!-- Overlay Countdown Start (3, 2, 1, GAS!) -->
+        <div id="countdown-overlay" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center pointer-events-none">
+            <div id="countdown-text" class="font-display font-bold text-8xl sm:text-9xl text-yellow-300 drop-shadow-[0_8px_0_rgba(15,23,42,0.8)] animate-pop">
+                3
+            </div>
+        </div>
+
+        <!-- Overlay Pause -->
+        <div id="pause-overlay" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-md flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center shadow-2xl animate-pop">
+                <div class="text-5xl mb-2">⏸️</div>
+                <h3 class="font-display font-bold text-3xl text-slate-800">Permainan Dijeda</h3>
+                <p class="text-sm text-slate-500 mt-1 mb-6">Semua mobil berhenti sementara. Siap melanjutkan balapan?</p>
+                <div class="flex flex-col gap-3">
+                    <button onclick="GameEngine.togglePause()" class="btn-arcade bg-gradient-to-b from-emerald-400 to-emerald-600 text-white font-bold py-3 rounded-2xl text-lg">
+                        ▶ Lanjutkan Balapan
+                    </button>
+                    <button onclick="GameEngine.restartRace()" class="bg-sky-100 hover:bg-sky-200 text-sky-700 font-bold py-2.5 rounded-xl text-sm transition">
+                        ↻ Mulai Ulang Balapan
+                    </button>
+                    <button onclick="App.exitToDashboard()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold py-2.5 rounded-xl text-sm transition">
+                        ← Kembali ke Dashboard
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Overlay Konfirmasi Keluar -->
+        <div id="exit-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-md flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl animate-pop">
+                <div class="text-4xl mb-2">🏁</div>
+                <h3 class="font-display font-bold text-2xl text-slate-800">Keluar dari Balapan?</h3>
+                <p class="text-sm text-slate-500 mt-1 mb-5">Progres balapan saat ini akan direset jika kembali ke Dashboard.</p>
+                <div class="flex gap-3">
+                    <button onclick="App.closeExitModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl transition">Batal</button>
+                    <button onclick="App.exitToDashboard()" class="flex-1 bg-rose-500 hover:bg-rose-600 text-white font-bold py-2.5 rounded-xl transition">Ya, Keluar</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Banner Semua Selesai -->
+        <div id="race-complete-banner" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 border-2 border-yellow-400 text-white px-6 py-3.5 rounded-2xl shadow-2xl flex items-center gap-4 animate-pop">
+            <span class="text-2xl">🏆</span>
+            <div>
+                <div class="font-display font-bold text-yellow-300 text-base sm:text-lg leading-tight">Semua Mobil Mencapai Finish!</div>
+                <div class="text-xs text-slate-300">Menampilkan podium hasil balapan...</div>
+            </div>
+            <button onclick="App.goToResults()" class="btn-arcade bg-yellow-400 text-slate-900 font-bold px-4 py-2 rounded-xl text-sm shrink-0">
+                Lihat Hasil →
+            </button>
+        </div>
+    </section>
+
+    <!-- =========================================================
+         HALAMAN 4: HALAMAN HASIL PERMAINAN (RESULTS SCREEN)
+         ========================================================= -->
+    <section id="view-results" class="hidden min-h-screen flex-col bg-gradient-to-b from-sky-100 via-white to-amber-50">
+        <!-- Header Hasil -->
+        <header class="bg-lowpoly text-white py-6 px-4 text-center relative overflow-hidden shadow-md">
+            <div class="relative z-10 max-w-4xl mx-auto">
+                <div class="inline-block bg-yellow-400 text-slate-900 font-display font-bold text-xs uppercase px-3 py-1 rounded-full mb-2 shadow">
+                    🏆 Balapan Selesai
+                </div>
+                <h2 class="font-display text-3xl sm:text-5xl font-bold drop-shadow-[0_4px_0_rgba(15,23,42,0.3)]">
+                    Podium Juara Aljabar!
+                </h2>
+                <p id="results-subtitle" class="text-sky-100 text-sm sm:text-base mt-1 font-medium">
+                    Tingkat Kesulitan: Mudah • Unsur-Unsur Bentuk Aljabar
+                </p>
+            </div>
+            <div class="h-3 w-full bg-checkered absolute bottom-0 left-0 opacity-80"></div>
+        </header>
+
+        <!-- Konten Podium & Tabel Statistik -->
+        <main class="max-w-6xl mx-auto w-full px-4 py-6 flex-1 flex flex-col gap-6">
+            <!-- Podium 4 Peringkat -->
+            <div id="podium-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end pt-2">
+                <!-- Diisi via JS -->
+            </div>
+
+            <!-- Tabel Statistik Lengkap -->
+            <div class="bg-white rounded-3xl shadow-md border border-slate-200 overflow-hidden">
+                <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                    <h3 class="font-display font-bold text-lg text-slate-800 flex items-center gap-2">
+                        <span>📊</span> Statistik Lengkap Balapan
+                    </h3>
+                    <span id="results-level-pill" class="text-xs font-bold px-3 py-1 rounded-full bg-indigo-100 text-indigo-700">Level: Mudah</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100/80 text-slate-600 text-xs uppercase tracking-wider">
+                                <th class="py-3 px-4 font-bold">Peringkat</th>
+                                <th class="py-3 px-4 font-bold">Nama</th>
+                                <th class="py-3 px-4 font-bold">Mobil Low-Poly</th>
+                                <th class="py-3 px-4 font-bold text-center">Waktu Finish</th>
+                                <th class="py-3 px-4 font-bold text-center">Jawaban Benar</th>
+                                <th class="py-3 px-4 font-bold text-center">Jawaban Salah</th>
+                                <th class="py-3 px-4 font-bold text-center">Akurasi (%)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="results-table-body" class="divide-y divide-slate-100 text-sm">
+                            <!-- Diisi via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tombol Navigasi Hasil -->
+            <div class="flex flex-wrap items-center justify-center gap-3 pb-8">
+                <button onclick="App.playAgainSameSettings()" class="btn-arcade bg-gradient-to-b from-emerald-400 to-emerald-600 text-white font-bold text-lg px-8 py-3.5 rounded-2xl flex items-center gap-2">
+                    <span>🔄 Main Lagi (Setup Sama)</span>
+                </button>
+                <button onclick="App.goToDashboard()" class="btn-arcade bg-gradient-to-b from-sky-400 to-blue-600 text-white font-bold text-lg px-7 py-3.5 rounded-2xl flex items-center gap-2">
+                    <span>⚙️ Kembali ke Dashboard</span>
+                </button>
+                <button onclick="App.goToTitle()" class="bg-white hover:bg-slate-100 text-slate-700 border-2 border-slate-300 font-display font-bold text-base px-6 py-3.5 rounded-2xl transition">
+                    🏠 Halaman Judul
+                </button>
+            </div>
+        </main>
+    </section>
+
+    <!-- =========================================================
+         JAVASCRIPT APPLICATION LOGIC
+         ========================================================= -->
+    <script>
+        /* =========================================================
+           1. DATA KONFIGURASI MOBIL LOW-POLY & TINGKAT KESULITAN
+           ========================================================= */
+        const CAR_MODELS = {
+            turbo: {
+                id: 'turbo',
+                name: 'Turbo Merah',
+                type: 'Sport Low-Poly',
+                primary: '#ef4444',
+                light: '#f87171',
+                dark: '#b91c1c',
+                accent: '#fde047',
+                bgLight: '#fef2f2',
+                border: '#ef4444',
+                badgeBg: 'bg-red-100 text-red-700'
+            },
+            volt: {
+                id: 'volt',
+                name: 'Volt Biru',
+                type: 'Coupe Low-Poly',
+                primary: '#3b82f6',
+                light: '#60a5fa',
+                dark: '#1d4ed8',
+                accent: '#38bdf8',
+                bgLight: '#eff6ff',
+                border: '#3b82f6',
+                badgeBg: 'bg-blue-100 text-blue-700'
+            },
+            nitro: {
+                id: 'nitro',
+                name: 'Nitro Kuning',
+                type: 'Rally Low-Poly',
+                primary: '#eab308',
+                light: '#fde047',
+                dark: '#a16207',
+                accent: '#f97316',
+                bgLight: '#fefce8',
+                border: '#eab308',
+                badgeBg: 'bg-amber-100 text-amber-800'
+            },
+            eco: {
+                id: 'eco',
+                name: 'Eco Hijau',
+                type: 'SUV Low-Poly',
+                primary: '#22c55e',
+                light: '#4ade80',
+                dark: '#15803d',
+                accent: '#bef264',
+                bgLight: '#f0fdf4',
+                border: '#22c55e',
+                badgeBg: 'bg-emerald-100 text-emerald-700'
+            }
+        };
+
+        const CAR_LIST = ['turbo', 'volt', 'nitro', 'eco'];
+
+        const DIFFICULTIES = {
+            mudah: {
+                id: 'mudah',
+                label: 'Mudah',
+                icon: '🟢',
+                colorClass: 'border-emerald-400 bg-emerald-50 text-emerald-800',
+                badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+                desc: 'Identifikasi variabel, koefisien, konstanta, dan banyak suku pada bentuk aljabar sederhana.'
+            },
+            sedang: {
+                id: 'sedang',
+                label: 'Sedang',
+                icon: '🟡',
+                colorClass: 'border-amber-400 bg-amber-50 text-amber-900',
+                badgeClass: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+                desc: 'Koefisien negatif, suku sejenis, nama bentuk (monomial/binomial/trinomial), dan bentuk kuadrat.'
+            },
+            sulit: {
+                id: 'sulit',
+                label: 'Sulit',
+                icon: '🔴',
+                colorClass: 'border-rose-400 bg-rose-50 text-rose-900',
+                badgeClass: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+                desc: 'Derajat bentuk aljabar, koefisien suku dua variabel, jumlah koefisien, & penyederhanaan ringan.'
+            }
+        };
+
+        /* =========================================================
+           2. BANK SOAL UNSUR-UNSUR BENTUK ALJABAR (96 SOAL UNIK)
+              32 Mudah, 32 Sedang, 32 Sulit — Dipartisi eksklusif per pemain
+           ========================================================= */
+        const QUESTION_BANK = {
+            mudah: [
+                { q: 'Variabel dari bentuk aljabar <span class="math-expr text-indigo-700">3x + 5</span> adalah...', opts: ['3', 'x', '5', '3x'], ans: 1 },
+                { q: 'Koefisien dari <span class="math-expr">x</span> pada <span class="math-expr text-indigo-700">7x + 2</span> adalah...', opts: ['7', '2', 'x', '9'], ans: 0 },
+                { q: 'Konstanta dari bentuk aljabar <span class="math-expr text-indigo-700">4a + 9</span> adalah...', opts: ['4', 'a', '9', '4a'], ans: 2 },
+                { q: 'Banyak suku pada bentuk aljabar <span class="math-expr text-indigo-700">5p + 3q</span> adalah...', opts: ['1 suku', '2 suku', '3 suku', '5 suku'], ans: 1 },
+                { q: 'Variabel dari bentuk aljabar <span class="math-expr text-indigo-700">8y − 4</span> adalah...', opts: ['8', '−4', 'y', '4'], ans: 2 },
+                { q: 'Konstanta dari bentuk aljabar <span class="math-expr text-indigo-700">6m − 11</span> adalah...', opts: ['6', '11', '−11', 'm'], ans: 2 },
+                { q: 'Koefisien dari <span class="math-expr">a</span> pada <span class="math-expr text-indigo-700">9a + 4b − 2</span> adalah...', opts: ['9', '4', '−2', 'a'], ans: 0 },
+                { q: 'Banyak suku pada bentuk aljabar <span class="math-expr text-indigo-700">2x + 3y + 7</span> adalah...', opts: ['2 suku', '3 suku', '4 suku', '5 suku'], ans: 1 },
+                { q: 'Variabel-variabel pada <span class="math-expr text-indigo-700">4p + 2q − 8</span> adalah...', opts: ['4 dan 2', 'p dan 8', 'p dan q', '2 dan −8'], ans: 2 },
+                { q: 'Koefisien dari <span class="math-expr">q</span> pada <span class="math-expr text-indigo-700">4p + 2q − 8</span> adalah...', opts: ['4', '2', '−8', 'q'], ans: 1 },
+                { q: 'Konstanta dari bentuk aljabar <span class="math-expr text-indigo-700">3k + 5m + 12</span> adalah...', opts: ['3', '5', '12', '8'], ans: 2 },
+                { q: 'Banyak suku pada bentuk aljabar <span class="math-expr text-indigo-700">10x</span> adalah...', opts: ['1 suku', '2 suku', '10 suku', '0 suku'], ans: 0 },
+                { q: 'Koefisien dari <span class="math-expr">m</span> pada <span class="math-expr text-indigo-700">m + 6</span> adalah...', opts: ['0', '1', '6', 'm'], ans: 1 },
+                { q: 'Konstanta dari bentuk aljabar <span class="math-expr text-indigo-700">5x − 3</span> adalah...', opts: ['5', '3', '−3', '−5'], ans: 2 },
+                { q: 'Variabel pada bentuk aljabar <span class="math-expr text-indigo-700">12b + 7</span> adalah...', opts: ['12', '7', 'b', '12b'], ans: 2 },
+                { q: 'Banyak suku pada <span class="math-expr text-indigo-700">a + b + c + 4</span> adalah...', opts: ['3 suku', '4 suku', '5 suku', '2 suku'], ans: 1 },
+                { q: 'Koefisien dari <span class="math-expr">y</span> pada <span class="math-expr text-indigo-700">3x + 8y + 1</span> adalah...', opts: ['3', '8', '1', 'y'], ans: 1 },
+                { q: 'Konstanta dari bentuk aljabar <span class="math-expr text-indigo-700">9p + 4</span> adalah...', opts: ['9', 'p', '4', '13'], ans: 2 },
+                { q: 'Variabel dari bentuk aljabar <span class="math-expr text-indigo-700">6n − 1</span> adalah...', opts: ['6', '−1', 'n', '1'], ans: 2 },
+                { q: 'Koefisien dari <span class="math-expr">p</span> pada <span class="math-expr text-indigo-700">15p − 7</span> adalah...', opts: ['15', '−7', '7', 'p'], ans: 0 },
+                { q: 'Variabel-variabel pada <span class="math-expr text-indigo-700">11k + 2m − 5</span> adalah...', opts: ['11 dan 2', 'k dan m', 'k dan −5', 'm dan 5'], ans: 1 },
+                { q: 'Konstanta dari bentuk aljabar <span class="math-expr text-indigo-700">x + 9y + 14</span> adalah...', opts: ['1', '9', '14', '10'], ans: 2 },
+                { q: 'Koefisien dari <span class="math-expr">s</span> pada <span class="math-expr text-indigo-700">7r + 6s</span> adalah...', opts: ['7', '6', 's', '13'], ans: 1 },
+                { q: 'Banyak suku pada bentuk aljabar <span class="math-expr text-indigo-700">4t − 10</span> adalah...', opts: ['1 suku', '2 suku', '3 suku', '4 suku'], ans: 1 },
+                { q: 'Variabel dari bentuk aljabar <span class="math-expr text-indigo-700">13z + 1</span> adalah...', opts: ['13', '1', 'z', '13z'], ans: 2 },
+                { q: 'Konstanta dari bentuk aljabar <span class="math-expr text-indigo-700">5a + 7b − 9</span> adalah...', opts: ['5', '7', '9', '−9'], ans: 3 },
+                { q: 'Koefisien dari <span class="math-expr">u</span> pada <span class="math-expr text-indigo-700">2u + 11v + 3</span> adalah...', opts: ['2', '11', '3', 'u'], ans: 0 },
+                { q: 'Koefisien dari <span class="math-expr">w</span> pada bentuk aljabar <span class="math-expr text-indigo-700">8w</span> adalah...', opts: ['1', '8', '0', 'w'], ans: 1 },
+                { q: 'Banyak suku pada bentuk aljabar <span class="math-expr text-indigo-700">3c + 4d + 5</span> adalah...', opts: ['2 suku', '3 suku', '4 suku', '5 suku'], ans: 1 },
+                { q: 'Koefisien dari <span class="math-expr">y</span> pada <span class="math-expr text-indigo-700">9x + y</span> adalah...', opts: ['9', '1', '0', 'y'], ans: 1 },
+                { q: 'Konstanta dari bentuk aljabar <span class="math-expr text-indigo-700">6g − 15</span> adalah...', opts: ['6', '15', '−15', '−6'], ans: 2 },
+                { q: 'Variabel-variabel pada <span class="math-expr text-indigo-700">2p + 7r</span> adalah...', opts: ['2 dan 7', 'p dan r', '2p dan 7r', 'p dan 7'], ans: 1 }
+            ],
+            sedang: [
+                { q: 'Koefisien <span class="math-expr">x</span> pada <span class="math-expr text-indigo-700">2x<sup>2</sup> − 5x + 9</span> adalah...', opts: ['2', '5', '−5', '9'], ans: 2 },
+                { q: 'Koefisien <span class="math-expr">x<sup>2</sup></span> pada <span class="math-expr text-indigo-700">3x<sup>2</sup> + 4x − 7</span> adalah...', opts: ['3', '4', '−7', '2'], ans: 0 },
+                { q: 'Berdasarkan banyak sukunya, <span class="math-expr text-indigo-700">7a − 3b</span> disebut...', opts: ['Monomial', 'Binomial', 'Trinomial', 'Polinomial'], ans: 1 },
+                { q: 'Berdasarkan banyak sukunya, <span class="math-expr text-indigo-700">4x<sup>2</sup> + 2x − 1</span> disebut...', opts: ['Monomial', 'Binomial', 'Trinomial', 'Konstanta'], ans: 2 },
+                { q: 'Berdasarkan banyak sukunya, <span class="math-expr text-indigo-700">−6xy</span> disebut...', opts: ['Monomial', 'Binomial', 'Trinomial', 'Kuadrat'], ans: 0 },
+                { q: 'Koefisien <span class="math-expr">m</span> pada <span class="math-expr text-indigo-700">−4m + 7n − 1</span> adalah...', opts: ['4', '−4', '7', '−1'], ans: 1 },
+                { q: 'Suku sejenis pada <span class="math-expr text-indigo-700">3x + 2y − x + 5</span> adalah...', opts: ['3x dan 2y', '2y dan 5', '3x dan −x', '−x dan 5'], ans: 2 },
+                { q: 'Konstanta pada bentuk <span class="math-expr text-indigo-700">5a<sup>2</sup> − 3a − 8</span> adalah...', opts: ['5', '−3', '8', '−8'], ans: 3 },
+                { q: 'Koefisien <span class="math-expr">y</span> pada <span class="math-expr text-indigo-700">4x − y + 6</span> adalah...', opts: ['4', '1', '−1', '0'], ans: 2 },
+                { q: 'Suku sejenis pada <span class="math-expr text-indigo-700">5a + 2b − 3b + 7</span> adalah...', opts: ['5a dan 2b', '2b dan −3b', '−3b dan 7', '5a dan 7'], ans: 1 },
+                { q: 'Koefisien <span class="math-expr">p<sup>2</sup></span> pada <span class="math-expr text-indigo-700">−p<sup>2</sup> + 6p − 4</span> adalah...', opts: ['1', '−1', '6', '−4'], ans: 1 },
+                { q: 'Banyak suku pada <span class="math-expr text-indigo-700">2x<sup>2</sup> − 3x + 4y − 9</span> adalah...', opts: ['2 suku', '3 suku', '4 suku', '5 suku'], ans: 2 },
+                { q: 'Suku sejenis pada <span class="math-expr text-indigo-700">4m<sup>2</sup> + 3m − 2m<sup>2</sup> + 1</span> adalah...', opts: ['4m² dan 3m', '3m dan −2m²', '4m² dan −2m²', '3m dan 1'], ans: 2 },
+                { q: 'Konstanta pada bentuk aljabar <span class="math-expr text-indigo-700">x<sup>2</sup> + 5x</span> adalah...', opts: ['1', '5', '2', '0'], ans: 3 },
+                { q: 'Koefisien <span class="math-expr">b</span> pada <span class="math-expr text-indigo-700">8a − 12b + 3</span> adalah...', opts: ['8', '12', '−12', '3'], ans: 2 },
+                { q: 'Suku-suku pada <span class="math-expr text-indigo-700">6p − 4q + 2</span> adalah...', opts: ['6p, 4q, 2', '6p, −4q, 2', '6, −4, 2', 'p, q, 2'], ans: 1 },
+                { q: 'Manakah bentuk aljabar yang merupakan <strong>Trinomial</strong>?', opts: ['5x + 2', '−8ab', 'x² − 2x + 5', 'a + b + c + 1'], ans: 2 },
+                { q: 'Koefisien <span class="math-expr">a<sup>2</sup></span> pada <span class="math-expr text-indigo-700">7 − 3a + 5a<sup>2</sup></span> adalah...', opts: ['7', '−3', '5', '2'], ans: 2 },
+                { q: 'Suku sejenis pada <span class="math-expr text-indigo-700">7xy + 3x − 2xy + 4y</span> adalah...', opts: ['7xy dan 3x', '3x dan 4y', '7xy dan −2xy', '−2xy dan 4y'], ans: 2 },
+                { q: 'Koefisien <span class="math-expr">k</span> pada <span class="math-expr text-indigo-700">9 − k</span> adalah...', opts: ['9', '1', '−1', '0'], ans: 2 },
+                { q: 'Koefisien <span class="math-expr">x</span> pada <span class="math-expr text-indigo-700">½x + 4y − 3</span> adalah...', opts: ['½', '2', '4', '−3'], ans: 0 },
+                { q: 'Koefisien <span class="math-expr">b</span> pada <span class="math-expr text-indigo-700">3a − ¼b + 5</span> adalah...', opts: ['¼', '−¼', '3', '5'], ans: 1 },
+                { q: 'Manakah pasangan suku yang <strong>tidak sejenis</strong>?', opts: ['3a dan −7a', '5xy dan 2yx', '4x² dan 4x', '−m² dan 6m²'], ans: 2 },
+                { q: 'Koefisien <span class="math-expr">p<sup>2</sup></span> pada <span class="math-expr text-indigo-700">⅔p<sup>2</sup> − 5p + 1</span> adalah...', opts: ['⅔', '−5', '2', '3'], ans: 0 },
+                { q: 'Banyak variabel berbeda pada <span class="math-expr text-indigo-700">4ab − 6bc + 2ac − 9</span> adalah...', opts: ['2 variabel', '3 variabel', '4 variabel', '6 variabel'], ans: 1 },
+                { q: 'Koefisien <span class="math-expr">t</span> pada <span class="math-expr text-indigo-700">−8r + 3s − 2t + 5</span> adalah...', opts: ['−8', '3', '2', '−2'], ans: 3 },
+                { q: 'Koefisien <span class="math-expr">y</span> pada <span class="math-expr text-indigo-700">5x − ¾y + 2</span> adalah...', opts: ['¾', '−¾', '5', '2'], ans: 1 },
+                { q: 'Suku yang sejenis dengan <span class="math-expr text-indigo-700">−3ab</span> adalah...', opts: ['−3a²b', '7ba', '3ab²', '−3a + b'], ans: 1 },
+                { q: 'Koefisien <span class="math-expr">p</span> pada <span class="math-expr text-indigo-700">2p<sup>3</sup> − 4p<sup>2</sup> + p − 6</span> adalah...', opts: ['2', '−4', '1', '−6'], ans: 2 },
+                { q: 'Manakah pasangan suku yang <strong>tidak sejenis</strong>?', opts: ['−x dan 9x', '3ab dan −ab', '2pq² dan 2p²q', '5k³ dan −2k³'], ans: 2 },
+                { q: 'Suku konstanta pada <span class="math-expr text-indigo-700">−5y<sup>2</sup> + 8y − 10</span> adalah...', opts: ['−5', '8', '10', '−10'], ans: 3 },
+                { q: 'Koefisien <span class="math-expr">x</span> pada <span class="math-expr text-indigo-700">⅓x + 2y − 7</span> adalah...', opts: ['3', '⅓', '2', '−7'], ans: 1 }
+            ],
+            sulit: [
+                { q: 'Koefisien <span class="math-expr">x<sup>2</sup>y</span> pada <span class="math-expr text-indigo-700">5x<sup>2</sup>y − 3xy<sup>2</sup> + 2</span> adalah...', opts: ['5', '−3', '2', '3'], ans: 0 },
+                { q: 'Koefisien <span class="math-expr">xy<sup>2</sup></span> pada <span class="math-expr text-indigo-700">5x<sup>2</sup>y − 3xy<sup>2</sup> + 2</span> adalah...', opts: ['5', '3', '−3', '2'], ans: 2 },
+                { q: 'Derajat (pangkat tertinggi) dari <span class="math-expr text-indigo-700">4x<sup>3</sup> − 2x<sup>2</sup> + 7x − 1</span> adalah...', opts: ['4', '3', '2', '1'], ans: 1 },
+                { q: 'Derajat dari bentuk aljabar <span class="math-expr text-indigo-700">3x<sup>2</sup>y<sup>2</sup> − 5xy + 8</span> adalah...', opts: ['2', '3', '4', '5'], ans: 2 },
+                { q: 'Jumlah semua koefisien pada <span class="math-expr text-indigo-700">3x<sup>2</sup> − 5x + 4y − 7</span> adalah...', opts: ['2', '−5', '12', '−2'], ans: 0 },
+                { q: 'Suku sejenis pada <span class="math-expr text-indigo-700">2x<sup>2</sup>y + 3xy<sup>2</sup> − 4x<sup>2</sup>y + 5xy</span> adalah...', opts: ['2x²y dan 3xy²', '2x²y dan −4x²y', '3xy² dan 5xy', '−4x²y dan 5xy'], ans: 1 },
+                { q: 'Koefisien <span class="math-expr">x</span> setelah <span class="math-expr text-indigo-700">4x + 3y − 9x + 2</span> disederhanakan adalah...', opts: ['13', '5', '−5', '−6'], ans: 2 },
+                { q: 'Konstanta setelah <span class="math-expr text-indigo-700">(3x + 5) + (2x − 8)</span> disederhanakan adalah...', opts: ['3', '−3', '13', '−13'], ans: 1 },
+                { q: 'Derajat dari suku tunggal <span class="math-expr text-indigo-700">−7a<sup>3</sup>b<sup>2</sup>c</span> adalah...', opts: ['3', '5', '6', '7'], ans: 2 },
+                { q: 'Banyak suku setelah <span class="math-expr text-indigo-700">5a + 2b − 3a + 4b</span> disederhanakan adalah...', opts: ['1 suku', '2 suku', '3 suku', '4 suku'], ans: 1 },
+                { q: 'Koefisien <span class="math-expr">a<sup>2</sup>b</span> pada <span class="math-expr text-indigo-700">4ab<sup>2</sup> − a<sup>2</sup>b + 6ab − 3</span> adalah...', opts: ['4', '1', '−1', '6'], ans: 2 },
+                { q: 'Jumlah koefisien <span class="math-expr">x<sup>2</sup></span> dan konstanta pada <span class="math-expr text-indigo-700">6x<sup>2</sup> − 4x − 9</span> adalah...', opts: ['3', '−3', '15', '2'], ans: 1 },
+                { q: 'Suku yang sejenis dengan <span class="math-expr text-indigo-700">−5p<sup>2</sup>q</span> adalah...', opts: ['5pq²', '8qp²', '−5p²q²', '3pq'], ans: 1 },
+                { q: 'Koefisien <span class="math-expr">y<sup>2</sup></span> setelah <span class="math-expr text-indigo-700">2y<sup>2</sup> − 3y + 5y<sup>2</sup> − 1</span> disederhanakan adalah...', opts: ['7', '3', '−3', '4'], ans: 0 },
+                { q: 'Derajat dari bentuk <span class="math-expr text-indigo-700">8p<sup>4</sup> − 3p<sup>2</sup>q<sup>3</sup> + 2q</span> adalah...', opts: ['4', '5', '6', '3'], ans: 1 },
+                { q: 'Selisih koefisien <span class="math-expr">x</span> dan konstanta pada <span class="math-expr text-indigo-700">7x − 2y + 4</span> adalah...', opts: ['11', '3', '5', '9'], ans: 1 },
+                { q: 'Koefisien <span class="math-expr">xy</span> setelah <span class="math-expr text-indigo-700">3(2xy − x) + xy</span> disederhanakan adalah...', opts: ['6', '7', '5', '3'], ans: 1 },
+                { q: 'Konstanta pada hasil <span class="math-expr text-indigo-700">2(3x − 4) + 5</span> adalah...', opts: ['1', '−3', '−4', '3'], ans: 1 },
+                { q: 'Banyak suku setelah <span class="math-expr text-indigo-700">3x<sup>2</sup> + 2x − 3x<sup>2</sup> + 5</span> disederhanakan adalah...', opts: ['1 suku', '2 suku', '3 suku', '4 suku'], ans: 1 },
+                { q: 'Jumlah semua koefisien pada <span class="math-expr text-indigo-700">−2a + 5b − c + 10</span> adalah...', opts: ['2', '3', '12', '4'], ans: 0 },
+                { q: 'Koefisien <span class="math-expr">b</span> setelah <span class="math-expr text-indigo-700">(6a − 2b) − (4a − 5b)</span> disederhanakan adalah...', opts: ['−7', '3', '−3', '7'], ans: 1 },
+                { q: 'Koefisien <span class="math-expr">y</span> setelah <span class="math-expr text-indigo-700">4(x + 2y) − 3(x − y)</span> disederhanakan adalah...', opts: ['5', '11', '−5', '1'], ans: 1 },
+                { q: 'Derajat dari bentuk <span class="math-expr text-indigo-700">5m<sup>3</sup>n − 2m<sup>2</sup>n<sup>3</sup> + 7mn<sup>2</sup> − 4</span> adalah...', opts: ['3', '4', '5', '6'], ans: 2 },
+                { q: 'Konstanta setelah <span class="math-expr text-indigo-700">(4p<sup>2</sup> − 3p + 1) − (2p<sup>2</sup> + 5p − 6)</span> disederhanakan adalah...', opts: ['−5', '7', '−7', '5'], ans: 1 },
+                { q: 'Banyak suku setelah <span class="math-expr text-indigo-700">2(3a − b + 4) − 6a</span> disederhanakan adalah...', opts: ['1 suku', '2 suku', '3 suku', '4 suku'], ans: 1 },
+                { q: 'Hasil kali koefisien <span class="math-expr">x<sup>2</sup></span> dan koefisien <span class="math-expr">y</span> pada <span class="math-expr text-indigo-700">−3x<sup>2</sup> + 5x − 2y + 8</span> adalah...', opts: ['−6', '6', '−5', '15'], ans: 1 },
+                { q: 'Derajat suku kedua pada <span class="math-expr text-indigo-700">4x<sup>3</sup>y<sup>2</sup> − 7xy<sup>4</sup> + 2x<sup>2</sup>y</span> adalah...', opts: ['4', '5', '6', '7'], ans: 1 },
+                { q: 'Konstanta setelah <span class="math-expr text-indigo-700">5(2k − 3) − 4(k − 2)</span> disederhanakan adalah...', opts: ['−23', '−7', '7', '−5'], ans: 1 },
+                { q: 'Koefisien <span class="math-expr">y</span> setelah <span class="math-expr text-indigo-700">(7x − 4y + 3) + (2y − 7x − 1)</span> disederhanakan adalah...', opts: ['−2', '2', '−6', '0'], ans: 0 },
+                { q: 'Koefisien <span class="math-expr">a<sup>2</sup>b</span> setelah <span class="math-expr text-indigo-700">9a<sup>2</sup>b − 4ab<sup>2</sup> + 3a<sup>2</sup>b − 5</span> disederhanakan adalah...', opts: ['6', '12', '8', '5'], ans: 1 },
+                { q: 'Koefisien <span class="math-expr">x</span> setelah <span class="math-expr text-indigo-700">−(3x − 4y) + 2(x + y)</span> disederhanakan adalah...', opts: ['5', '−1', '1', '−5'], ans: 1 },
+                { q: 'Derajat dari suku tunggal <span class="math-expr text-indigo-700">6p<sup>2</sup>q<sup>3</sup>r</span> adalah...', opts: ['5', '6', '7', '3'], ans: 1 }
+            ]
+        };
+
+        /* =========================================================
+           3. GENERATOR SVG MOBIL LOW-POLY 3D/ISOMETRIK (DASHBOARD/PODIUM)
+           ========================================================= */
+        function getLowPolyCarSVG(carId, className = 'w-28 h-20') {
+            const c = CAR_MODELS[carId] || CAR_MODELS.turbo;
+
+            if (carId === 'turbo') {
+                return `
+                <svg viewBox="0 0 180 100" class="${className} drop-shadow-md" xmlns="http://www.w3.org/2000/svg">
+                    <polygon points="18,86 164,86 155,94 28,94" fill="rgba(15,23,42,0.18)"/>
+                    <polygon points="16,44 32,44 35,54 24,54" fill="${c.dark}"/>
+                    <polygon points="12,38 34,40 32,45 14,44" fill="${c.light}"/>
+                    <polygon points="18,62 38,50 132,50 165,64 162,78 20,78" fill="${c.primary}"/>
+                    <polygon points="20,70 164,70 162,78 20,78" fill="${c.dark}"/>
+                    <polygon points="118,50 138,52 165,64 130,64" fill="${c.light}"/>
+                    <polygon points="48,50 66,32 104,32 126,50" fill="#1e293b"/>
+                    <polygon points="66,32 104,32 96,36 70,36" fill="${c.light}"/>
+                    <polygon points="98,35 121,49 102,49 93,36" fill="#38bdf8" opacity="0.85"/>
+                    <polygon points="56,49 70,36 90,36 96,49" fill="#0ea5e9" opacity="0.7"/>
+                    <polygon points="154,60 165,64 158,69 149,66" fill="#fef08a"/>
+                    <polygon points="18,60 25,60 24,68 18,68" fill="#fca5a5"/>
+                    <polygon points="40,70 50,65 60,70 62,80 54,88 44,88 38,80" fill="#0f172a"/>
+                    <polygon points="46,73 53,73 55,79 51,83 45,81" fill="#cbd5e1"/>
+                    <polygon points="122,70 132,65 142,70 144,80 136,88 126,88 120,80" fill="#0f172a"/>
+                    <polygon points="128,73 135,73 137,79 133,83 127,81" fill="#cbd5e1"/>
+                </svg>`;
+            } else if (carId === 'volt') {
+                return `
+                <svg viewBox="0 0 180 100" class="${className} drop-shadow-md" xmlns="http://www.w3.org/2000/svg">
+                    <polygon points="20,86 162,86 152,94 30,94" fill="rgba(15,23,42,0.18)"/>
+                    <polygon points="20,58 45,46 128,46 164,62 160,78 22,78" fill="${c.primary}"/>
+                    <polygon points="22,68 162,68 160,78 22,78" fill="${c.dark}"/>
+                    <polygon points="34,63 145,63 140,67 30,67" fill="#7dd3fc"/>
+                    <polygon points="116,46 142,52 164,62 126,62" fill="${c.light}"/>
+                    <polygon points="44,48 70,29 108,30 130,48" fill="#0f172a"/>
+                    <polygon points="70,29 108,30 100,34 73,34" fill="${c.light}"/>
+                    <polygon points="100,34 125,47 104,47 94,35" fill="#7dd3fc" opacity="0.9"/>
+                    <polygon points="54,47 72,34 91,35 98,47" fill="#38bdf8" opacity="0.7"/>
+                    <polygon points="150,58 164,62 158,66 146,63" fill="#e0f2fe"/>
+                    <polygon points="42,70 52,65 62,70 64,80 56,88 46,88 40,80" fill="#0f172a"/>
+                    <polygon points="48,73 55,73 57,79 53,83 47,81" fill="#38bdf8"/>
+                    <polygon points="122,70 132,65 142,70 144,80 136,88 126,88 120,80" fill="#0f172a"/>
+                    <polygon points="128,73 135,73 137,79 133,83 127,81" fill="#38bdf8"/>
+                </svg>`;
+            } else if (carId === 'nitro') {
+                return `
+                <svg viewBox="0 0 180 100" class="${className} drop-shadow-md" xmlns="http://www.w3.org/2000/svg">
+                    <polygon points="18,86 162,86 154,94 26,94" fill="rgba(15,23,42,0.18)"/>
+                    <polygon points="22,52 36,46 124,46 160,58 158,78 22,78" fill="${c.primary}"/>
+                    <polygon points="22,68 159,68 158,78 22,78" fill="${c.dark}"/>
+                    <polygon points="24,60 156,60 154,65 24,65" fill="#f97316"/>
+                    <polygon points="124,46 144,48 140,54 122,52" fill="#1e293b"/>
+                    <polygon points="34,48 48,28 102,28 124,48" fill="#1e293b"/>
+                    <polygon points="48,28 102,28 96,33 52,33" fill="${c.light}"/>
+                    <polygon points="94,32 119,47 98,47 89,33" fill="#bae6fd" opacity="0.9"/>
+                    <polygon points="44,47 54,33 85,33 92,47" fill="#7dd3fc" opacity="0.75"/>
+                    <polygon points="154,58 164,60 162,67 152,66" fill="#ffffff"/>
+                    <polygon points="40,69 51,64 62,69 64,80 55,89 45,89 38,80" fill="#0f172a"/>
+                    <polygon points="47,73 54,73 56,79 52,84 46,81" fill="#fde047"/>
+                    <polygon points="120,69 131,64 142,69 144,80 135,89 125,89 118,80" fill="#0f172a"/>
+                    <polygon points="127,73 134,73 136,79 132,84 126,81" fill="#fde047"/>
+                </svg>`;
+            } else {
+                return `
+                <svg viewBox="0 0 180 100" class="${className} drop-shadow-md" xmlns="http://www.w3.org/2000/svg">
+                    <polygon points="18,87 162,87 154,95 26,95" fill="rgba(15,23,42,0.18)"/>
+                    <polygon points="42,20 106,20 104,24 44,24" fill="#334155"/>
+                    <rect x="48" y="23" width="4" height="5" fill="#334155"/>
+                    <rect x="96" y="23" width="4" height="5" fill="#334155"/>
+                    <polygon points="22,48 34,44 126,44 160,54 158,77 22,77" fill="${c.primary}"/>
+                    <polygon points="22,66 159,66 158,77 22,77" fill="${c.dark}"/>
+                    <polygon points="120,44 152,48 160,54 124,54" fill="${c.light}"/>
+                    <polygon points="28,46 38,26 112,26 126,46" fill="#1e293b"/>
+                    <polygon points="38,26 112,26 106,31 42,31" fill="${c.light}"/>
+                    <polygon points="102,30 122,45 104,45 96,31" fill="#bbf7d0" opacity="0.9"/>
+                    <polygon points="38,45 45,31 92,31 98,45" fill="#86efac" opacity="0.7"/>
+                    <polygon points="150,55 160,56 159,64 149,63" fill="#fef08a"/>
+                    <polygon points="38,67 50,62 62,67 64,79 55,89 43,89 36,79" fill="#0f172a"/>
+                    <polygon points="46,72 54,72 56,79 51,84 45,81" fill="#d9f99d"/>
+                    <polygon points="118,67 130,62 142,67 144,79 135,89 123,89 116,79" fill="#0f172a"/>
+                    <polygon points="126,72 134,72 136,79 131,84 125,81" fill="#d9f99d"/>
+                </svg>`;
+            }
+        }
+
+        /* =========================================================
+           4. SOUND MANAGER (WEB AUDIO API)
+           ========================================================= */
+        const SoundManager = {
+            ctx: null,
+            muted: false,
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            },
+
+            toggleMute() {
+                this.muted = !this.muted;
+                document.querySelectorAll('.mute-icon').forEach(el => {
+                    el.textContent = this.muted ? '🔇' : '🔊';
+                });
+                document.querySelectorAll('.mute-label').forEach(el => {
+                    el.textContent = this.muted ? 'Suara Mati' : 'Suara Aktif';
+                });
+                if (!this.muted) this.playClick();
+            },
+
+            playTone(freq, type, duration, volume = 0.15, startTimeOffset = 0, freqEnd = null) {
+                if (this.muted) return;
+                try {
+                    this.init();
+                    if (!this.ctx) return;
+                    const now = this.ctx.currentTime + startTimeOffset;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, now);
+                    if (freqEnd !== null) {
+                        osc.frequency.exponentialRampToValueAtTime(freqEnd, now + duration);
+                    }
+                    gain.gain.setValueAtTime(volume, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + duration);
+                } catch (e) {}
+            },
+
+            playClick() {
+                this.playTone(520, 'triangle', 0.08, 0.12, 0, 740);
+            },
+
+            playCountdown(isGo = false) {
+                if (isGo) {
+                    this.playTone(523.25, 'sawtooth', 0.12, 0.12, 0, 880);
+                    this.playTone(783.99, 'triangle', 0.35, 0.18, 0.08, 1046.5);
+                } else {
+                    this.playTone(440, 'sine', 0.14, 0.14, 0);
+                }
+            },
+
+            playHitBox() {
+                this.playTone(659.25, 'square', 0.09, 0.09, 0);
+                this.playTone(987.77, 'square', 0.16, 0.09, 0.08);
+            },
+
+            playCorrect() {
+                this.playTone(523.25, 'triangle', 0.1, 0.15, 0);
+                this.playTone(659.25, 'triangle', 0.1, 0.15, 0.07);
+                this.playTone(783.99, 'triangle', 0.12, 0.16, 0.14);
+                this.playTone(1046.5, 'sine', 0.25, 0.16, 0.21);
+            },
+
+            playWrong() {
+                this.playTone(220, 'sawtooth', 0.18, 0.14, 0, 140);
+                this.playTone(165, 'sawtooth', 0.28, 0.14, 0.15, 95);
+            },
+
+            playFinish(rank) {
+                const notes = rank === 1
+                    ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
+                    : [440, 554.37, 659.25, 880];
+                notes.forEach((n, idx) => {
+                    this.playTone(n, 'triangle', 0.22, 0.15, idx * 0.09);
+                });
+            }
+        };
+
+        /* =========================================================
+           5A. HELPER MENGGAMBAR MOBIL HORIZONTAL (BANNER TITLE SCREEN)
+           ========================================================= */
+        function drawLowPolyCarHorizontal(ctx, x, y, scale, carId, wheelAngle, isBoosting) {
+            const c = CAR_MODELS[carId] || CAR_MODELS.turbo;
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(scale, scale);
+
+            if (isBoosting) {
+                const flameLen = 16 + Math.random() * 12;
+                ctx.beginPath();
+                ctx.moveTo(-42, 6);
+                ctx.lineTo(-42 - flameLen, 10);
+                ctx.lineTo(-42, 15);
+                ctx.closePath();
+                ctx.fillStyle = '#f97316';
+                ctx.fill();
+            }
+
+            ctx.beginPath();
+            ctx.ellipse(0, 20, 44, 7, 0, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+            ctx.fill();
+
+            if (carId === 'turbo') {
+                ctx.beginPath();
+                ctx.moveTo(-42, -12); ctx.lineTo(-30, -10); ctx.lineTo(-32, -2); ctx.lineTo(-40, -2);
+                ctx.closePath();
+                ctx.fillStyle = c.dark; ctx.fill();
+            } else if (carId === 'eco') {
+                ctx.fillStyle = '#334155';
+                ctx.fillRect(-28, -32, 38, 3);
+                ctx.fillRect(-24, -29, 3, 5);
+                ctx.fillRect(2, -29, 3, 5);
+            }
+
+            ctx.beginPath();
+            ctx.moveTo(-44, 0); ctx.lineTo(-30, -8); ctx.lineTo(24, -8); ctx.lineTo(46, 2); ctx.lineTo(44, 14); ctx.lineTo(-42, 14);
+            ctx.closePath();
+            ctx.fillStyle = c.primary; ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(-42, 7); ctx.lineTo(45, 7); ctx.lineTo(44, 14); ctx.lineTo(-42, 14);
+            ctx.closePath();
+            ctx.fillStyle = c.dark; ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(16, -8); ctx.lineTo(32, -4); ctx.lineTo(46, 2); ctx.lineTo(20, 2);
+            ctx.closePath();
+            ctx.fillStyle = c.light; ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(-26, -7); ctx.lineTo(-12, -23); ctx.lineTo(12, -23); ctx.lineTo(28, -7);
+            ctx.closePath();
+            ctx.fillStyle = '#0f172a'; ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(4, -20); ctx.lineTo(11, -20); ctx.lineTo(23, -8); ctx.lineTo(10, -8);
+            ctx.closePath();
+            ctx.fillStyle = '#7dd3fc'; ctx.fill();
+
+            [-24, 24].forEach(wx => {
+                ctx.save();
+                ctx.translate(wx, 13);
+                ctx.rotate(wheelAngle);
+                ctx.beginPath();
+                for (let i = 0; i < 8; i++) {
+                    const ang = (i * Math.PI) / 4;
+                    const px = Math.cos(ang) * 10;
+                    const py = Math.sin(ang) * 10;
+                    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                }
+                ctx.closePath();
+                ctx.fillStyle = '#0f172a'; ctx.fill();
+                ctx.fillStyle = '#e2e8f0';
+                ctx.fillRect(-3, -3, 6, 6);
+                ctx.restore();
+            });
+
+            ctx.restore();
+        }
+
+        /* =========================================================
+           5B. HELPER MENGGAMBAR MOBIL LOW-POLY VERTIKAL (TOP-DOWN 3D)
+               Untuk lintasan balap vertikal di Split-Screen 4x1
+           ========================================================= */
+        function drawLowPolyCarVertical(ctx, x, y, scale, carId, isBoosting, isPenalty, timeSec) {
+            const c = CAR_MODELS[carId] || CAR_MODELS.turbo;
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(scale, scale);
+
+            // Efek getar saat penalti
+            if (isPenalty) {
+                ctx.translate((Math.random() - 0.5) * 5, (Math.random() - 0.5) * 3);
+            }
+
+            // Sorotan Lampu Depan ke atas
+            ctx.save();
+            const beamGrad = ctx.createLinearGradient(0, -40, 0, -95);
+            beamGrad.addColorStop(0, 'rgba(254, 240, 138, 0.42)');
+            beamGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+            ctx.fillStyle = beamGrad;
+            ctx.beginPath();
+            ctx.moveTo(-16, -40);
+            ctx.lineTo(-30, -95);
+            ctx.lineTo(-4, -95);
+            ctx.lineTo(-8, -40);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(8, -40);
+            ctx.lineTo(4, -95);
+            ctx.lineTo(30, -95);
+            ctx.lineTo(16, -40);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+
+            // Api Knalpot Ganda saat Turbo Boost (menyembur ke bawah)
+            if (isBoosting) {
+                const flameLen = 24 + Math.sin(timeSec * 50) * 10 + Math.random() * 10;
+                [-10, 10].forEach(ex => {
+                    ctx.beginPath();
+                    ctx.moveTo(ex - 5, 42);
+                    ctx.lineTo(ex, 42 + flameLen);
+                    ctx.lineTo(ex + 5, 42);
+                    ctx.closePath();
+                    ctx.fillStyle = '#f97316';
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    ctx.moveTo(ex - 3, 42);
+                    ctx.lineTo(ex, 42 + flameLen * 0.65);
+                    ctx.lineTo(ex + 3, 42);
+                    ctx.closePath();
+                    ctx.fillStyle = '#fef08a';
+                    ctx.fill();
+                });
+            }
+
+            // Bayangan di Aspal
+            ctx.beginPath();
+            ctx.roundRect(-27, -40, 54, 86, 12);
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+            ctx.fill();
+
+            // 4 Roda Samping (Terlihat di sisi kiri & kanan bodi)
+            const wheelW = carId === 'eco' ? 7 : 6;
+            const wheelH = 16;
+            ctx.fillStyle = '#0f172a';
+            // Depan kiri & kanan
+            ctx.fillRect(-26, -32, wheelW, wheelH);
+            ctx.fillRect(26 - wheelW, -32, wheelW, wheelH);
+            // Belakang kiri & kanan
+            ctx.fillRect(-26, 16, wheelW, wheelH);
+            ctx.fillRect(26 - wheelW, 16, wheelW, wheelH);
+
+            // Bodi Utama Low-Poly (Poligon Simetris Menghadap Atas)
+            ctx.beginPath();
+            ctx.moveTo(-16, -44); // Ujung depan kiri
+            ctx.lineTo(16, -44);  // Ujung depan kanan
+            ctx.lineTo(23, -28);
+            ctx.lineTo(23, 30);
+            ctx.lineTo(18, 43);   // Ujung belakang kanan
+            ctx.lineTo(-18, 43);  // Ujung belakang kiri
+            ctx.lineTo(-23, 30);
+            ctx.lineTo(-23, -28);
+            ctx.closePath();
+            ctx.fillStyle = c.primary;
+            ctx.fill();
+
+            // Facet Sisi Kanan (Bayangan 3D Low-Poly)
+            ctx.beginPath();
+            ctx.moveTo(0, -44);
+            ctx.lineTo(16, -44);
+            ctx.lineTo(23, -28);
+            ctx.lineTo(23, 30);
+            ctx.lineTo(18, 43);
+            ctx.lineTo(0, 43);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.12)';
+            ctx.fill();
+
+            // Kap Mesin Depan Berfaset (Terang)
+            ctx.beginPath();
+            ctx.moveTo(-14, -42);
+            ctx.lineTo(14, -42);
+            ctx.lineTo(17, -14);
+            ctx.lineTo(-17, -14);
+            ctx.closePath();
+            ctx.fillStyle = c.light;
+            ctx.fill();
+
+            // Garis Aksen Karakter Mobil
+            if (carId === 'volt') {
+                // Garis listrik cyan di tengah
+                ctx.fillStyle = '#7dd3fc';
+                ctx.fillRect(-3, -42, 6, 84);
+            } else if (carId === 'nitro') {
+                // Garis balap oranye kembar + Air Scoop
+                ctx.fillStyle = '#f97316';
+                ctx.fillRect(-7, -42, 4, 84);
+                ctx.fillRect(3, -42, 4, 84);
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(-6, -32, 12, 10);
+            }
+
+            // Kaca Depan (Windshield Low-Poly)
+            ctx.beginPath();
+            ctx.moveTo(-16, -15);
+            ctx.lineTo(16, -15);
+            ctx.lineTo(13, -1);
+            ctx.lineTo(-13, -1);
+            ctx.closePath();
+            ctx.fillStyle = '#0f172a';
+            ctx.fill();
+
+            // Refleksi Biru Cerah pada Kaca Depan
+            ctx.beginPath();
+            ctx.moveTo(-13, -13);
+            ctx.lineTo(4, -13);
+            ctx.lineTo(-2, -3);
+            ctx.lineTo(-11, -3);
+            ctx.closePath();
+            ctx.fillStyle = '#38bdf8';
+            ctx.fill();
+
+            // Atap Kabin Low-Poly
+            ctx.beginPath();
+            ctx.moveTo(-13, -1);
+            ctx.lineTo(13, -1);
+            ctx.lineTo(12, 19);
+            ctx.lineTo(-12, 19);
+            ctx.closePath();
+            ctx.fillStyle = c.primary;
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(-11, 1);
+            ctx.lineTo(11, 1);
+            ctx.lineTo(10, 17);
+            ctx.lineTo(-10, 17);
+            ctx.closePath();
+            ctx.fillStyle = c.light;
+            ctx.fill();
+
+            // Roof Rack khusus Eco Hijau
+            if (carId === 'eco') {
+                ctx.strokeStyle = '#334155';
+                ctx.lineWidth = 2.5;
+                ctx.strokeRect(-9, 2, 18, 16);
+                ctx.beginPath();
+                ctx.moveTo(-9, 10);
+                ctx.lineTo(9, 10);
+                ctx.stroke();
+            }
+
+            // Kaca Belakang
+            ctx.beginPath();
+            ctx.moveTo(-12, 19);
+            ctx.lineTo(12, 19);
+            ctx.lineTo(15, 30);
+            ctx.lineTo(-15, 30);
+            ctx.closePath();
+            ctx.fillStyle = '#1e293b';
+            ctx.fill();
+
+            // Spoiler Belakang khusus Turbo Merah
+            if (carId === 'turbo') {
+                ctx.fillStyle = c.dark;
+                ctx.fillRect(-21, 34, 42, 7);
+                ctx.fillStyle = c.light;
+                ctx.fillRect(-20, 35, 40, 3);
+            }
+
+            // Lampu Depan (Kuning Terang)
+            ctx.fillStyle = '#fef08a';
+            ctx.fillRect(-16, -44, 7, 4);
+            ctx.fillRect(9, -44, 7, 4);
+
+            // Lampu Rem Belakang (Merah Terang)
+            ctx.fillStyle = isPenalty ? '#ff0000' : '#fca5a5';
+            ctx.fillRect(-16, 40, 7, 3);
+            ctx.fillRect(9, 40, 7, 3);
+
+            ctx.restore();
+        }
+
+        /* =========================================================
+           6. ANIMASI BANNER HALAMAN JUDUL
+           ========================================================= */
+        const TitleAnimation = {
+            rafId: null,
+            offset: 0,
+            cars: [
+                { id: 'turbo', x: 80, yOffset: -14, speed: 2.3 },
+                { id: 'volt', x: 260, yOffset: 10, speed: 2.0 },
+                { id: 'nitro', x: 440, yOffset: -14, speed: 2.5 },
+                { id: 'eco', x: 620, yOffset: 10, speed: 1.9 }
+            ],
+
+            start() {
+                const canvas = document.getElementById('title-canvas');
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+
+                const render = () => {
+                    const rect = canvas.getBoundingClientRect();
+                    if (rect.width === 0 || rect.height === 0) {
+                        this.rafId = requestAnimationFrame(render);
+                        return;
+                    }
+                    const dpr = window.devicePixelRatio || 1;
+                    if (canvas.width !== Math.floor(rect.width * dpr) || canvas.height !== Math.floor(rect.height * dpr)) {
+                        canvas.width = Math.floor(rect.width * dpr);
+                        canvas.height = Math.floor(rect.height * dpr);
+                    }
+
+                    ctx.save();
+                    ctx.scale(dpr, dpr);
+                    const w = rect.width;
+                    const h = rect.height;
+
+                    // Langit Cerah
+                    const sky = ctx.createLinearGradient(0, 0, 0, h * 0.55);
+                    sky.addColorStop(0, '#38bdf8');
+                    sky.addColorStop(1, '#bae6fd');
+                    ctx.fillStyle = sky;
+                    ctx.fillRect(0, 0, w, h);
+
+                    // Bukit Low-Poly
+                    this.offset += 1.6;
+                    for (let i = -1; i < Math.ceil(w / 140) + 2; i++) {
+                        const bx = i * 140 - (this.offset * 0.35) % 140;
+                        ctx.fillStyle = '#34d399';
+                        ctx.beginPath();
+                        ctx.moveTo(bx, h * 0.55); ctx.lineTo(bx + 70, h * 0.22); ctx.lineTo(bx + 140, h * 0.55);
+                        ctx.closePath(); ctx.fill();
+
+                        ctx.fillStyle = '#10b981';
+                        ctx.beginPath();
+                        ctx.moveTo(bx + 70, h * 0.22); ctx.lineTo(bx + 140, h * 0.55); ctx.lineTo(bx + 90, h * 0.55);
+                        ctx.closePath(); ctx.fill();
+                    }
+
+                    // Jalan Aspal
+                    const roadTop = h * 0.52;
+                    const roadH = h * 0.48;
+                    ctx.fillStyle = '#334155';
+                    ctx.fillRect(0, roadTop, w, roadH);
+
+                    const curbW = 28;
+                    for (let i = -1; i < Math.ceil(w / curbW) + 2; i++) {
+                        const cx = i * curbW - (this.offset * 2.2) % (curbW * 2);
+                        ctx.fillStyle = i % 2 === 0 ? '#ef4444' : '#ffffff';
+                        ctx.fillRect(cx, roadTop, curbW, 6);
+                    }
+
+                    ctx.fillStyle = '#f8fafc';
+                    for (let i = -1; i < Math.ceil(w / 60) + 2; i++) {
+                        const mx = i * 60 - (this.offset * 2.2) % 60;
+                        ctx.fillRect(mx, roadTop + roadH * 0.48, 32, 4);
+                    }
+
+                    this.cars.forEach((car, idx) => {
+                        car.x += car.speed;
+                        if (car.x > w + 90) car.x = -90;
+                        const cy = roadTop + roadH * 0.5 + car.yOffset + Math.sin(this.offset * 0.15 + idx) * 1.2;
+                        drawLowPolyCarHorizontal(ctx, car.x, cy, 0.85, car.id, this.offset * 0.25, idx % 2 === 0);
+                    });
+
+                    ctx.restore();
+                    this.rafId = requestAnimationFrame(render);
+                };
+
+                if (this.rafId) cancelAnimationFrame(this.rafId);
+                this.rafId = requestAnimationFrame(render);
+            },
+
+            stop() {
+                if (this.rafId) {
+                    cancelAnimationFrame(this.rafId);
+                    this.rafId = null;
+                }
+            }
+        };
+
+        /* =========================================================
+           7. STATE GLOBAL APLIKASI, DASHBOARD & RESULTS
+           ========================================================= */
+        const App = {
+            currentView: 'title',
+            difficulty: 'mudah',
+            playersConfig: [
+                { id: 0, name: 'Pemain 1', carId: 'turbo' },
+                { id: 1, name: 'Pemain 2', carId: 'volt' },
+                { id: 2, name: 'Pemain 3', carId: 'nitro' },
+                { id: 3, name: 'Pemain 4', carId: 'eco' }
+            ],
+
+            init() {
+                this.renderDashboard();
+                this.showView('title');
+            },
+
+            showView(viewName) {
+                ['title', 'dashboard', 'game', 'results'].forEach(v => {
+                    const el = document.getElementById(`view-${v}`);
+                    if (v === viewName) {
+                        el.classList.remove('hidden');
+                        el.classList.add('flex');
+                    } else {
+                        el.classList.add('hidden');
+                        el.classList.remove('flex');
+                    }
+                });
+                this.currentView = viewName;
+
+                if (viewName === 'title') TitleAnimation.start();
+                else TitleAnimation.stop();
+
+                window.scrollTo({ top: 0, behavior: 'instant' });
+            },
+
+            goToTitle() {
+                SoundManager.playClick();
+                GameEngine.stop();
+                this.showView('title');
+            },
+
+            goToDashboard() {
+                SoundManager.playClick();
+                GameEngine.stop();
+                this.renderDashboard();
+                this.showView('dashboard');
+            },
+
+            confirmExitToDashboard() {
+                SoundManager.playClick();
+                if (!GameEngine.paused) GameEngine.togglePause(true);
+                document.getElementById('exit-modal').classList.remove('hidden');
+            },
+
+            closeExitModal() {
+                SoundManager.playClick();
+                document.getElementById('exit-modal').classList.add('hidden');
+            },
+
+            exitToDashboard() {
+                document.getElementById('exit-modal').classList.add('hidden');
+                document.getElementById('pause-overlay').classList.add('hidden');
+                this.goToDashboard();
+            },
+
+            setDifficulty(levelId) {
+                SoundManager.playClick();
+                this.difficulty = levelId;
+                this.renderDifficultyCards();
+            },
+
+            updatePlayerName(index, val) {
+                this.playersConfig[index].name = val;
+            },
+
+            selectPlayerCar(playerIndex, carId) {
+                SoundManager.playClick();
+                this.playersConfig[playerIndex].carId = carId;
+                this.renderPlayerSetupCards();
+            },
+
+            renderDashboard() {
+                this.renderDifficultyCards();
+                this.renderPlayerSetupCards();
+            },
+
+            renderDifficultyCards() {
+                const container = document.getElementById('difficulty-cards');
+                container.innerHTML = Object.values(DIFFICULTIES).map(diff => {
+                    const active = this.difficulty === diff.id;
+                    return `
+                    <button type="button" onclick="App.setDifficulty('${diff.id}')"
+                        class="text-left p-4 rounded-2xl border-2 transition-all duration-150 relative ${
+                            active
+                                ? `${diff.colorClass} shadow-md ring-2 ring-offset-2 ring-indigo-400 scale-[1.01]`
+                                : 'border-slate-200 bg-slate-50/70 hover:bg-white text-slate-700'
+                        }">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="font-display font-bold text-lg flex items-center gap-2">
+                                <span>${diff.icon}</span> ${diff.label}
+                            </span>
+                            ${active ? '<span class="bg-indigo-600 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full">DIPILIH</span>' : ''}
+                        </div>
+                        <p class="text-xs leading-relaxed opacity-85">${diff.desc}</p>
+                    </button>`;
+                }).join('');
+            },
+
+            renderPlayerSetupCards() {
+                const container = document.getElementById('player-setup-grid');
+                container.innerHTML = this.playersConfig.map((p, idx) => {
+                    const selectedCar = CAR_MODELS[p.carId];
+                    return `
+                    <div class="rounded-2xl border-2 p-4 flex flex-col gap-3 transition-all shadow-sm bg-white" style="border-color: ${selectedCar.border}">
+                        <div class="flex items-center justify-between">
+                            <span class="font-display font-bold text-xs uppercase px-2.5 py-1 rounded-full ${selectedCar.badgeBg}">
+                                Kolom ${idx + 1}
+                            </span>
+                            <span class="text-xs font-bold text-slate-500">${selectedCar.name}</span>
+                        </div>
+
+                        <div class="rounded-xl p-2 flex flex-col items-center justify-center relative overflow-hidden" style="background-color: ${selectedCar.bgLight}">
+                            ${getLowPolyCarSVG(p.carId, 'w-36 h-24')}
+                            <span class="text-[11px] font-bold text-slate-600 mt-0.5">${selectedCar.type}</span>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Nama Pemain</label>
+                            <input type="text" maxlength="16" value="${this.escapeHtml(p.name)}"
+                                oninput="App.updatePlayerName(${idx}, this.value)"
+                                placeholder="Pemain ${idx + 1}"
+                                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-slate-50 focus:bg-white">
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Pilih Mobil</label>
+                            <div class="grid grid-cols-4 gap-1.5">
+                                ${CAR_LIST.map(cid => {
+                                    const cm = CAR_MODELS[cid];
+                                    const isChosen = p.carId === cid;
+                                    return `
+                                    <button type="button" onclick="App.selectPlayerCar(${idx}, '${cid}')"
+                                        title="${cm.name} (${cm.type})"
+                                        class="p-1.5 rounded-xl border-2 flex flex-col items-center justify-center transition ${
+                                            isChosen
+                                                ? 'border-slate-900 bg-slate-100 shadow-inner scale-105'
+                                                : 'border-slate-200 hover:border-slate-400 bg-white opacity-75 hover:opacity-100'
+                                        }">
+                                        ${getLowPolyCarSVG(cid, 'w-10 h-7')}
+                                        <span class="w-2.5 h-2.5 rounded-full mt-1" style="background-color:${cm.primary}"></span>
+                                    </button>`;
+                                }).join('')}
+                            </div>
+                        </div>
+                    </div>`;
+                }).join('');
+            },
+
+            startRace() {
+                SoundManager.init();
+                SoundManager.playClick();
+                this.playersConfig.forEach((p, idx) => {
+                    if (!p.name || !p.name.trim()) p.name = `Pemain ${idx + 1}`;
+                });
+                this.showView('game');
+                GameEngine.startNewRace(this.playersConfig, this.difficulty);
+            },
+
+            playAgainSameSettings() {
+                SoundManager.playClick();
+                this.showView('game');
+                GameEngine.startNewRace(this.playersConfig, this.difficulty);
+            },
+
+            goToResults() {
+                GameEngine.stop();
+                document.getElementById('race-complete-banner').classList.add('hidden');
+                this.renderResults(GameEngine.players, GameEngine.difficulty);
+                this.showView('results');
+            },
+
+            renderResults(players, difficulty) {
+                const diffInfo = DIFFICULTIES[difficulty];
+                document.getElementById('results-subtitle').textContent = `Tingkat Kesulitan: ${diffInfo.label} • Unsur-Unsur Bentuk Aljabar`;
+                document.getElementById('results-level-pill').textContent = `Level: ${diffInfo.label}`;
+
+                const sorted = [...players].sort((a, b) => (a.rank || 99) - (b.rank || 99));
+
+                const podiumEl = document.getElementById('podium-container');
+                const medalData = [
+                    { emoji: '🥇', title: 'JUARA 1', bg: 'from-yellow-300 via-amber-400 to-yellow-500', border: 'border-yellow-400', height: 'lg:min-h-[280px]', text: 'text-amber-950' },
+                    { emoji: '🥈', title: 'JUARA 2', bg: 'from-slate-200 via-slate-300 to-slate-400', border: 'border-slate-300', height: 'lg:min-h-[245px]', text: 'text-slate-900' },
+                    { emoji: '🥉', title: 'JUARA 3', bg: 'from-orange-300 via-amber-500 to-orange-600', border: 'border-orange-400', height: 'lg:min-h-[220px]', text: 'text-orange-950' },
+                    { emoji: '🎖️', title: 'POSISI 4', bg: 'from-sky-200 via-sky-300 to-blue-400', border: 'border-sky-300', height: 'lg:min-h-[200px]', text: 'text-sky-950' }
+                ];
+
+                podiumEl.innerHTML = sorted.map((p, idx) => {
+                    const m = medalData[idx] || medalData[3];
+                    const car = CAR_MODELS[p.carId];
+                    const totalAns = p.correctCount + p.wrongCount;
+                    const acc = totalAns > 0 ? Math.round((p.correctCount / totalAns) * 100) : 0;
+                    return `
+                    <div class="bg-white rounded-3xl border-2 ${m.border} shadow-lg overflow-hidden flex flex-col justify-between ${m.height} animate-pop" style="animation-delay: ${idx * 0.08}s">
+                        <div class="bg-gradient-to-r ${m.bg} px-4 py-2.5 flex items-center justify-between">
+                            <span class="font-display font-bold text-base ${m.text}">${m.emoji} ${m.title}</span>
+                            <span class="bg-white/75 text-slate-900 text-xs font-bold px-2.5 py-0.5 rounded-full">${this.formatTime(p.finishTime)}</span>
+                        </div>
+                        <div class="p-4 flex flex-col items-center text-center flex-1 justify-center">
+                            ${getLowPolyCarSVG(p.carId, 'w-32 h-22 mb-1')}
+                            <h4 class="font-display font-bold text-xl text-slate-800 leading-tight">${this.escapeHtml(p.name)}</h4>
+                            <span class="text-xs font-semibold text-slate-500 mb-3">${car.name}</span>
+                            <div class="grid grid-cols-3 gap-1.5 w-full text-center bg-slate-50 rounded-xl p-2 border border-slate-100">
+                                <div>
+                                    <div class="text-[10px] text-slate-400 font-bold uppercase">Benar</div>
+                                    <div class="font-bold text-emerald-600 text-sm">${p.correctCount}</div>
+                                </div>
+                                <div>
+                                    <div class="text-[10px] text-slate-400 font-bold uppercase">Salah</div>
+                                    <div class="font-bold text-rose-500 text-sm">${p.wrongCount}</div>
+                                </div>
+                                <div>
+                                    <div class="text-[10px] text-slate-400 font-bold uppercase">Akurasi</div>
+                                    <div class="font-bold text-indigo-600 text-sm">${acc}%</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>`;
+                }).join('');
+
+                const tbody = document.getElementById('results-table-body');
+                tbody.innerHTML = sorted.map((p, idx) => {
+                    const car = CAR_MODELS[p.carId];
+                    const totalAns = p.correctCount + p.wrongCount;
+                    const acc = totalAns > 0 ? Math.round((p.correctCount / totalAns) * 100) : 0;
+                    const rankBadge = idx === 0 ? '🥇 Juara 1' : idx === 1 ? '🥈 Juara 2' : idx === 2 ? '🥉 Juara 3' : '🎖️ Posisi 4';
+                    return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3 px-4 font-display font-bold text-slate-800">${rankBadge}</td>
+                        <td class="py-3 px-4 font-bold text-slate-800">${this.escapeHtml(p.name)}</td>
+                        <td class="py-3 px-4">
+                            <div class="flex items-center gap-2">
+                                ${getLowPolyCarSVG(p.carId, 'w-11 h-7')}
+                                <span class="font-semibold text-slate-700">${car.name}</span>
+                            </div>
+                        </td>
+                        <td class="py-3 px-4 text-center font-mono font-bold text-slate-700">${this.formatTime(p.finishTime)}</td>
+                        <td class="py-3 px-4 text-center font-bold text-emerald-600">${p.correctCount}</td>
+                        <td class="py-3 px-4 text-center font-bold text-rose-500">${p.wrongCount}</td>
+                        <td class="py-3 px-4 text-center">
+                            <span class="font-bold px-2.5 py-1 rounded-full text-xs ${acc >= 80 ? 'bg-emerald-100 text-emerald-700' : acc >= 50 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700'}">
+                                ${acc}%
+                            </span>
+                        </td>
+                    </tr>`;
+                }).join('');
+            },
+
+            formatTime(seconds) {
+                const s = Math.max(0, seconds || 0);
+                const mins = Math.floor(s / 60);
+                const secs = (s % 60).toFixed(1).padStart(4, '0');
+                return mins > 0 ? `${mins}:${secs}` : `${secs} dtk`;
+            },
+
+            escapeHtml(str) {
+                return String(str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+        };
+
+        /* =========================================================
+           8. GAME ENGINE — SPLIT-SCREEN 4x1 VERTIKAL INDEPENDEN
+           ========================================================= */
+        const CHECKPOINTS = [20, 40, 60, 80];
+
+        const GameEngine = {
+            players: [],
+            difficulty: 'mudah',
+            running: false,
+            paused: false,
+            rafId: null,
+            lastTime: 0,
+            raceElapsed: 0,
+            finishedCount: 0,
+            autoResultTimer: null,
+            countdownTimer: null,
+            usedQuestionSignatures: new Set(),
+
+            startNewRace(playersConfig, difficulty) {
+                this.stop();
+                this.difficulty = difficulty;
+                this.running = true;
+                this.paused = false;
+                this.raceElapsed = 0;
+                this.finishedCount = 0;
+                this.usedQuestionSignatures = new Set();
+
+                const diffInfo = DIFFICULTIES[difficulty];
+                const badge = document.getElementById('game-level-badge');
+                badge.textContent = diffInfo.label.toUpperCase();
+                badge.className = `text-[10px] sm:text-[11px] font-bold uppercase px-2 py-0.5 rounded-full border ${diffInfo.badgeClass}`;
+
+                document.getElementById('race-complete-banner').classList.add('hidden');
+                document.getElementById('pause-overlay').classList.add('hidden');
+
+                // Partisi eksklusif (disjoint) pool soal 32 soal ke 4 pemain (masing-masing 8 soal unik)
+                const bank = QUESTION_BANK[difficulty];
+                const globalShuffledPool = this.shuffleArray([...Array(bank.length).keys()]);
+                const chunkSize = Math.floor(bank.length / playersConfig.length);
+
+                // Catat seluruh signature soal bank agar generator fallback tidak pernah bentrok
+                bank.forEach(item => this.usedQuestionSignatures.add(item.q));
+
+                // Inisialisasi 4 pemain dengan antrean soal unik yang saling terpisah
+                this.players = playersConfig.map((cfg, idx) => {
+                    const startIdx = idx * chunkSize;
+                    const playerExclusiveDeck = globalShuffledPool.slice(startIdx, startIdx + chunkSize);
+                    return {
+                        id: idx,
+                        name: cfg.name,
+                        carId: cfg.carId,
+                        distance: 0,           // 0 s/d 100
+                        nextCheckpointIdx: 0,  // 0..3 (4 pos)
+                        state: 'countdown',    // countdown | driving | question | penalty | finished
+                        boostTimer: 0,
+                        penaltyTimer: 0,
+                        roadScroll: 0,
+                        correctCount: 0,
+                        wrongCount: 0,
+                        finishTime: 0,
+                        rank: null,
+                        questionDeck: playerExclusiveDeck,
+                        deckPointer: 0,
+                        currentQuestion: null,
+                        particles: [],
+                        confetti: []
+                    };
+                });
+
+                this.buildSplitScreen4x1DOM();
+                this.buildMiniTrackDOM();
+                this.runCountdown();
+            },
+
+            shuffleArray(arr) {
+                for (let i = arr.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [arr[i], arr[j]] = [arr[j], arr[i]];
+                }
+                return arr;
+            },
+
+            // Mengacak urutan pilihan jawaban A, B, C, D secara independen untuk setiap soal
+            shuffleQuestionOptions(rawQ) {
+                const tagged = rawQ.opts.map((optText, idx) => ({
+                    text: optText,
+                    isCorrect: idx === rawQ.ans
+                }));
+                this.shuffleArray(tagged);
+                return {
+                    q: rawQ.q,
+                    opts: tagged.map(item => item.text),
+                    ans: tagged.findIndex(item => item.isCorrect)
+                };
+            },
+
+            // Helper membentuk angka negatif rapi dengan tanda minus matematika (−)
+            fmtSigned(n) {
+                return n < 0 ? `−${Math.abs(n)}` : `${n}`;
+            },
+
+            // Generator soal aljabar prosedural unik sebagai fallback jika antrean pribadi habis
+            generateProceduralQuestion(difficulty) {
+                const varPairs = [['x', 'y'], ['a', 'b'], ['p', 'q'], ['m', 'n'], ['k', 'r'], ['s', 't']];
+                const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+                for (let attempt = 0; attempt < 200; attempt++) {
+                    const [v1, v2] = varPairs[randInt(0, varPairs.length - 1)];
+                    let qText = '';
+                    let correctStr = '';
+                    let distractorPool = [];
+
+                    if (difficulty === 'mudah') {
+                        const a = randInt(2, 24);
+                        const b = randInt(2, 24);
+                        const c = randInt(2, 30);
+                        const askType = randInt(0, 2);
+
+                        if (askType === 0) {
+                            qText = `Koefisien dari <span class="math-expr">${v1}</span> pada <span class="math-expr text-indigo-700">${a}${v1} + ${b}${v2} + ${c}</span> adalah...`;
+                            correctStr = `${a}`;
+                            distractorPool = [`${b}`, `${c}`, `${a + b}`, `${v1}`, `${a + 1}`];
+                        } else if (askType === 1) {
+                            qText = `Konstanta dari bentuk aljabar <span class="math-expr text-indigo-700">${a}${v1} + ${b}${v2} + ${c}</span> adalah...`;
+                            correctStr = `${c}`;
+                            distractorPool = [`${a}`, `${b}`, `−${c}`, `${a + c}`, `${c + 2}`];
+                        } else {
+                            qText = `Koefisien dari <span class="math-expr">${v2}</span> pada <span class="math-expr text-indigo-700">${a}${v1} + ${b}${v2} − ${c}</span> adalah...`;
+                            correctStr = `${b}`;
+                            distractorPool = [`${a}`, `−${c}`, `−${b}`, `${v2}`, `${b + 1}`];
+                        }
+                    } else if (difficulty === 'sedang') {
+                        const a = randInt(2, 18);
+                        const b = randInt(2, 18);
+                        const c = randInt(2, 25);
+                        const askType = randInt(0, 1);
+
+                        if (askType === 0) {
+                            qText = `Koefisien <span class="math-expr">${v1}</span> pada <span class="math-expr text-indigo-700">${a}${v1}<sup>2</sup> − ${b}${v1} + ${c}</span> adalah...`;
+                            correctStr = `−${b}`;
+                            distractorPool = [`${b}`, `${a}`, `${c}`, `−${a}`, `−${c}`];
+                        } else {
+                            qText = `Konstanta pada bentuk <span class="math-expr text-indigo-700">${a}${v1}<sup>2</sup> + ${b}${v2} − ${c}</span> adalah...`;
+                            correctStr = `−${c}`;
+                            distractorPool = [`${c}`, `${a}`, `${b}`, `−${b}`, `${a - c}`];
+                        }
+                    } else {
+                        const a1 = randInt(2, 12);
+                        const a2 = randInt(2, 12);
+                        const c1 = randInt(2, 15);
+                        const c2 = randInt(2, 15);
+                        const askType = randInt(0, 1);
+
+                        if (askType === 0 && a1 !== a2) {
+                            const res = a1 - a2;
+                            qText = `Koefisien <span class="math-expr">${v1}</span> setelah <span class="math-expr text-indigo-700">(${a1}${v1} + ${c1}) − (${a2}${v1} − ${c2})</span> disederhanakan adalah...`;
+                            correctStr = this.fmtSigned(res);
+                            distractorPool = [
+                                this.fmtSigned(a1 + a2),
+                                this.fmtSigned(-res),
+                                this.fmtSigned(c1 + c2),
+                                this.fmtSigned(res + 2),
+                                this.fmtSigned(res - 2)
+                            ];
+                        } else {
+                            const k = randInt(2, 5);
+                            const resConst = k * (-c1) + c2;
+                            qText = `Konstanta setelah <span class="math-expr text-indigo-700">${k}(${a1}${v1} − ${c1}) + ${c2}</span> disederhanakan adalah...`;
+                            correctStr = this.fmtSigned(resConst);
+                            distractorPool = [
+                                this.fmtSigned(k * c1 + c2),
+                                this.fmtSigned(-c1 + c2),
+                                this.fmtSigned(resConst + k),
+                                this.fmtSigned(resConst - k),
+                                this.fmtSigned(k * a1)
+                            ];
+                        }
+                    }
+
+                    if (!this.usedQuestionSignatures.has(qText)) {
+                        // Ambil tepat 3 pengecoh yang unik & berbeda dari jawaban benar
+                        const uniqueDistractors = [];
+                        for (const d of distractorPool) {
+                            if (d !== correctStr && !uniqueDistractors.includes(d)) {
+                                uniqueDistractors.push(d);
+                            }
+                            if (uniqueDistractors.length === 3) break;
+                        }
+                        if (uniqueDistractors.length === 3) {
+                            this.usedQuestionSignatures.add(qText);
+                            return {
+                                q: qText,
+                                opts: [correctStr, ...uniqueDistractors],
+                                ans: 0
+                            };
+                        }
+                    }
+                }
+
+                // Fallback darurat absolut dengan angka timestamp unik
+                const uniqueNum = randInt(31, 99);
+                const fallbackQ = `Konstanta dari bentuk aljabar <span class="math-expr text-indigo-700">3x + ${uniqueNum}</span> adalah...`;
+                this.usedQuestionSignatures.add(fallbackQ);
+                return {
+                    q: fallbackQ,
+                    opts: [`${uniqueNum}`, '3', `−${uniqueNum}`, 'x'],
+                    ans: 0
+                };
+            },
+
+            getNextQuestion(player) {
+                const bank = QUESTION_BANK[this.difficulty];
+                let rawQuestion;
+
+                if (player.deckPointer < player.questionDeck.length) {
+                    const qIndex = player.questionDeck[player.deckPointer++];
+                    rawQuestion = bank[qIndex];
+                } else {
+                    // Jika seluruh 8 soal unik pribadi habis (banyak salah), buat soal prosedural unik
+                    rawQuestion = this.generateProceduralQuestion(this.difficulty);
+                }
+
+                // Acak urutan pilihan A, B, C, D secara independen
+                return this.shuffleQuestionOptions(rawQuestion);
+            },
+
+            buildMiniTrackDOM() {
+                const container = document.getElementById('mini-track-cars');
+                container.innerHTML = this.players.map((p, idx) => {
+                    const car = CAR_MODELS[p.carId];
+                    const topOffsets = ['top-0', 'top-1', 'top-2', 'top-3'];
+                    return `
+                    <div id="mini-car-${p.id}" class="absolute ${topOffsets[idx]} -translate-x-1/2 transition-all duration-100 flex items-center" style="left: 0%;">
+                        <div class="w-4 h-4 rounded-full border-2 border-white shadow flex items-center justify-center text-[8px] font-bold text-white" style="background-color: ${car.primary}">
+                            ${idx + 1}
+                        </div>
+                    </div>`;
+                }).join('');
+            },
+
+            buildSplitScreen4x1DOM() {
+                const grid = document.getElementById('split-screen-grid');
+                grid.innerHTML = this.players.map((p, idx) => {
+                    const car = CAR_MODELS[p.carId];
+                    return `
+                    <div id="quadrant-${p.id}" class="relative rounded-2xl overflow-hidden bg-emerald-100 border-[3px] flex flex-col shadow-xl min-h-0" style="border-color: ${car.border}">
+                        <!-- Header Kolom Pemain (Compact & Informatif) -->
+                        <div class="px-2.5 py-2 bg-white/95 border-b border-slate-200 flex flex-col gap-1.5 z-20 shrink-0">
+                            <div class="flex items-center justify-between gap-1.5">
+                                <div class="flex items-center gap-1.5 min-w-0">
+                                    <span class="w-6 h-6 rounded-lg font-display font-bold text-xs text-white flex items-center justify-center shrink-0 shadow-sm" style="background-color: ${car.primary}">P${idx + 1}</span>
+                                    <span class="font-display font-bold text-sm text-slate-800 truncate">${App.escapeHtml(p.name)}</span>
+                                </div>
+                                <span id="p-timer-${p.id}" class="text-[11px] font-mono font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded-md shrink-0">0.0s</span>
+                            </div>
+
+                            <!-- Baris Status & Progres Pos -->
+                            <div class="flex items-center justify-between gap-1.5">
+                                <span id="p-status-${p.id}" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 truncate">
+                                    ⏳ Bersiap...
+                                </span>
+                                <span id="p-pos-${p.id}" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 shrink-0">
+                                    Pos 0/4
+                                </span>
+                            </div>
+
+                            <!-- Mini Progress Bar Garis -->
+                            <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                                <div id="p-progbar-${p.id}" class="h-full rounded-full transition-all duration-100" style="width: 0%; background-color: ${car.primary}"></div>
+                            </div>
+                        </div>
+
+                        <!-- Area Canvas Lintasan Balap Vertikal -->
+                        <div class="relative flex-1 w-full min-h-0 overflow-hidden">
+                            <canvas id="canvas-p-${p.id}" class="w-full h-full block"></canvas>
+
+                            <!-- Toast Turbo Boost -->
+                            <div id="p-toast-${p.id}" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-full font-display font-bold text-xs shadow-lg whitespace-nowrap"></div>
+
+                            <!-- PANEL SOAL ALJABAR (Dirancang Proporsional untuk Kolom Vertikal) -->
+                            <div id="p-quiz-${p.id}" class="hidden absolute inset-0 z-30 bg-slate-900/60 backdrop-blur-[2px] p-2.5 flex items-center justify-center">
+                                <div class="bg-white rounded-2xl shadow-2xl border-2 border-amber-400 w-full max-h-full overflow-y-auto p-3 animate-pop flex flex-col gap-2.5">
+                                    <div class="flex items-center justify-between gap-1">
+                                        <span id="p-quiz-badge-${p.id}" class="bg-amber-400 text-slate-900 font-display font-bold text-[11px] px-2.5 py-0.5 rounded-full">POS 1/4 • KOTAK ?</span>
+                                        <span class="w-3 h-3 rounded-full shrink-0" style="background-color:${car.primary}"></span>
+                                    </div>
+                                    <div id="p-quiz-question-${p.id}" class="text-xs sm:text-sm font-bold text-slate-800 leading-snug bg-slate-50 rounded-xl p-2.5 border border-slate-200">
+                                        <!-- Pertanyaan -->
+                                    </div>
+                                    <!-- 4 Tombol Pilihan Ganda (A, B, C, D) 1 Kolom Besar & Nyaman Disentuh -->
+                                    <div id="p-quiz-options-${p.id}" class="flex flex-col gap-2">
+                                        <!-- Opsi A-D -->
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- PANEL PENALTI (2,5 detik dengan hitung mundur visual) -->
+                            <div id="p-penalty-${p.id}" class="hidden absolute inset-0 z-30 bg-rose-900/60 backdrop-blur-[1px] p-3 flex items-center justify-center">
+                                <div class="bg-white rounded-2xl border-2 border-rose-500 p-4 w-full max-w-[260px] text-center shadow-2xl animate-shake">
+                                    <div class="text-3xl mb-1">❌</div>
+                                    <div class="font-display font-bold text-rose-600 text-base leading-tight">Salah! Mundur...</div>
+                                    <div id="p-penalty-sec-${p.id}" class="font-mono font-extrabold text-xl text-rose-500 my-1">2.5s</div>
+                                    <p class="text-[11px] text-slate-500 mb-2.5">Bersiap menjawab soal baru</p>
+                                    <div class="w-full h-2.5 bg-rose-100 rounded-full overflow-hidden">
+                                        <div id="p-penalty-bar-${p.id}" class="h-full bg-rose-500 transition-none" style="width: 100%"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- PANEL FINISH -->
+                            <div id="p-finish-${p.id}" class="hidden absolute inset-0 z-30 bg-slate-900/45 backdrop-blur-[1px] p-3 flex items-center justify-center">
+                                <div class="bg-white/95 rounded-2xl border-4 border-yellow-400 px-4 py-4 text-center shadow-2xl animate-pop w-full max-w-[240px]">
+                                    <div class="text-3xl mb-1">🏁</div>
+                                    <div id="p-finish-rank-${p.id}" class="font-display font-bold text-2xl text-amber-500 leading-tight">JUARA 1!</div>
+                                    <div id="p-finish-time-${p.id}" class="text-xs font-bold text-slate-600 mt-1">Waktu: 0.0 dtk</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>`;
+                }).join('');
+            },
+
+            updateStatusBadge(player, text, styleClasses) {
+                const el = document.getElementById(`p-status-${player.id}`);
+                if (!el) return;
+                el.textContent = text;
+                el.className = `text-[11px] font-bold px-2 py-0.5 rounded-full truncate ${styleClasses}`;
+            },
+
+            runCountdown() {
+                const overlay = document.getElementById('countdown-overlay');
+                const textEl = document.getElementById('countdown-text');
+                overlay.classList.remove('hidden');
+
+                let step = 3;
+                const showStep = () => {
+                    if (!this.running) return;
+                    textEl.classList.remove('animate-pop');
+                    void textEl.offsetWidth;
+                    textEl.classList.add('animate-pop');
+
+                    if (step > 0) {
+                        textEl.textContent = step;
+                        textEl.className = 'font-display font-bold text-8xl sm:text-9xl text-yellow-300 drop-shadow-[0_8px_0_rgba(15,23,42,0.8)] animate-pop';
+                        SoundManager.playCountdown(false);
+                        step--;
+                        this.countdownTimer = setTimeout(showStep, 750);
+                    } else {
+                        textEl.textContent = 'GAS! 🏁';
+                        textEl.className = 'font-display font-bold text-7xl sm:text-8xl text-emerald-400 drop-shadow-[0_8px_0_rgba(15,23,42,0.8)] animate-pop';
+                        SoundManager.playCountdown(true);
+
+                        this.players.forEach(p => {
+                            p.state = 'driving';
+                            this.updateStatusBadge(p, '🚗 Melaju', 'bg-sky-100 text-sky-700');
+                        });
+
+                        this.countdownTimer = setTimeout(() => {
+                            overlay.classList.add('hidden');
+                        }, 600);
+                    }
+                };
+
+                this.lastTime = performance.now();
+                this.loop(this.lastTime);
+                showStep();
+            },
+
+            togglePause(forcePause = null) {
+                if (!this.running) return;
+                this.paused = forcePause !== null ? forcePause : !this.paused;
+                const overlay = document.getElementById('pause-overlay');
+                if (this.paused) {
+                    overlay.classList.remove('hidden');
+                } else {
+                    overlay.classList.add('hidden');
+                    this.lastTime = performance.now();
+                }
+            },
+
+            restartRace() {
+                SoundManager.playClick();
+                this.startNewRace(App.playersConfig, this.difficulty);
+            },
+
+            stop() {
+                this.running = false;
+                this.paused = false;
+                if (this.rafId) {
+                    cancelAnimationFrame(this.rafId);
+                    this.rafId = null;
+                }
+                if (this.countdownTimer) {
+                    clearTimeout(this.countdownTimer);
+                    this.countdownTimer = null;
+                }
+                if (this.autoResultTimer) {
+                    clearTimeout(this.autoResultTimer);
+                    this.autoResultTimer = null;
+                }
+                document.getElementById('countdown-overlay').classList.add('hidden');
+            },
+
+            loop(now) {
+                if (!this.running) return;
+                const dt = Math.min(0.05, (now - this.lastTime) / 1000);
+                this.lastTime = now;
+
+                if (!this.paused) {
+                    this.update(dt);
+                }
+                this.renderAllVerticalCanvases();
+
+                this.rafId = requestAnimationFrame(t => this.loop(t));
+            },
+
+            update(dt) {
+                const anyStarted = this.players.some(p => p.state !== 'countdown');
+                if (anyStarted) {
+                    this.raceElapsed += dt;
+                }
+
+                this.players.forEach(p => {
+                    if (p.state !== 'countdown' && p.state !== 'finished') {
+                        const timerEl = document.getElementById(`p-timer-${p.id}`);
+                        if (timerEl) timerEl.textContent = `${this.raceElapsed.toFixed(1)}s`;
+                    }
+
+                    // Update partikel
+                    p.particles = p.particles.filter(pt => {
+                        pt.x += pt.vx * dt;
+                        pt.y += pt.vy * dt;
+                        pt.life -= dt;
+                        return pt.life > 0;
+                    });
+
+                    // Update konfeti finish
+                    if (p.state === 'finished') {
+                        p.confetti.forEach(cf => {
+                            cf.y += cf.vy * dt;
+                            cf.x += Math.sin(cf.phase + this.raceElapsed * 4) * 20 * dt;
+                            if (cf.y > 700) cf.y = -10;
+                        });
+                    }
+
+                    if (p.state === 'driving') {
+                        const wasBoost = p.boostTimer > 0;
+                        if (p.boostTimer > 0) {
+                            p.boostTimer = Math.max(0, p.boostTimer - dt);
+                            if (p.boostTimer === 0 && wasBoost) {
+                                this.updateStatusBadge(p, '🚗 Melaju', 'bg-sky-100 text-sky-700');
+                            }
+                        }
+
+                        const speed = p.boostTimer > 0 ? 24 : 13.5;
+                        p.distance += speed * dt;
+                        p.roadScroll += speed * 18 * dt;
+
+                        if (p.nextCheckpointIdx < CHECKPOINTS.length) {
+                            const targetDist = CHECKPOINTS[p.nextCheckpointIdx];
+                            if (p.distance >= targetDist) {
+                                p.distance = targetDist;
+                                p.boostTimer = 0;
+                                this.triggerCheckpoint(p);
+                            }
+                        } else if (p.distance >= 100) {
+                            p.distance = 100;
+                            p.boostTimer = 0;
+                            this.triggerFinish(p);
+                        }
+                    } else if (p.state === 'penalty') {
+                        p.penaltyTimer -= dt;
+                        if (p.penaltyTimer > 1.7) {
+                            p.distance = Math.max(0, p.distance - 5 * dt);
+                            p.roadScroll -= 65 * dt;
+                        }
+                        const bar = document.getElementById(`p-penalty-bar-${p.id}`);
+                        if (bar) bar.style.width = `${Math.max(0, (p.penaltyTimer / 2.5) * 100)}%`;
+                        const secEl = document.getElementById(`p-penalty-sec-${p.id}`);
+                        if (secEl) secEl.textContent = `${Math.max(0, p.penaltyTimer).toFixed(1)}s`;
+
+                        if (p.penaltyTimer <= 0) {
+                            document.getElementById(`p-penalty-${p.id}`).classList.add('hidden');
+                            p.state = 'driving';
+                            this.updateStatusBadge(p, '🚗 Melaju', 'bg-sky-100 text-sky-700');
+                        }
+                    }
+
+                    // Update Mini-Track Global & Progress Bar Kolom
+                    const pct = Math.min(100, Math.max(0, p.distance));
+                    const miniCar = document.getElementById(`mini-car-${p.id}`);
+                    if (miniCar) miniCar.style.left = `${pct}%`;
+                    const progBar = document.getElementById(`p-progbar-${p.id}`);
+                    if (progBar) progBar.style.width = `${pct}%`;
+                });
+            },
+
+            triggerCheckpoint(player) {
+                player.state = 'question';
+                SoundManager.playHitBox();
+                this.updateStatusBadge(player, '❓ Jawab Soal', 'bg-amber-100 text-amber-800');
+
+                for (let i = 0; i < 16; i++) {
+                    player.particles.push({
+                        x: 0, y: 0,
+                        vx: (Math.random() - 0.5) * 200,
+                        vy: (Math.random() - 0.5) * 200,
+                        color: i % 2 === 0 ? '#facc15' : '#ffffff',
+                        size: 4 + Math.random() * 4,
+                        life: 0.65
+                    });
+                }
+
+                const q = this.getNextQuestion(player);
+                player.currentQuestion = q;
+
+                const quizOverlay = document.getElementById(`p-quiz-${player.id}`);
+                const badgeEl = document.getElementById(`p-quiz-badge-${player.id}`);
+                const qEl = document.getElementById(`p-quiz-question-${player.id}`);
+                const optsEl = document.getElementById(`p-quiz-options-${player.id}`);
+
+                badgeEl.textContent = `POS ${player.nextCheckpointIdx + 1}/4 • KOTAK ?`;
+                qEl.innerHTML = q.q;
+
+                const letters = ['A', 'B', 'C', 'D'];
+                optsEl.innerHTML = q.opts.map((optText, optIdx) => `
+                    <button type="button"
+                        onclick="GameEngine.submitAnswer(${player.id}, ${optIdx})"
+                        class="btn-option w-full flex items-center gap-2.5 text-left bg-sky-50 hover:bg-indigo-600 hover:text-white active:bg-indigo-700 text-slate-800 border-2 border-sky-200 hover:border-indigo-600 rounded-xl px-3 py-2.5 font-bold text-xs sm:text-sm cursor-pointer">
+                        <span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 font-display font-bold text-xs flex items-center justify-center shrink-0">${letters[optIdx]}</span>
+                        <span class="math-expr leading-tight">${optText}</span>
+                    </button>
+                `).join('');
+
+                quizOverlay.classList.remove('hidden');
+            },
+
+            submitAnswer(playerId, selectedIdx) {
+                if (this.paused || !this.running) return;
+                const p = this.players[playerId];
+                if (!p || p.state !== 'question' || !p.currentQuestion) return;
+
+                document.getElementById(`p-quiz-${playerId}`).classList.add('hidden');
+
+                if (selectedIdx === p.currentQuestion.ans) {
+                    // BENAR -> TURBO BOOST
+                    p.correctCount++;
+                    p.nextCheckpointIdx++;
+                    p.state = 'driving';
+                    p.boostTimer = 1.3;
+                    SoundManager.playCorrect();
+                    this.updateStatusBadge(p, '🚀 Turbo Boost!', 'bg-emerald-100 text-emerald-700');
+
+                    const posEl = document.getElementById(`p-pos-${p.id}`);
+                    if (posEl) {
+                        posEl.textContent = `Pos ${p.nextCheckpointIdx}/4`;
+                        posEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 shrink-0';
+                    }
+
+                    for (let i = 0; i < 18; i++) {
+                        p.particles.push({
+                            x: 0, y: 0,
+                            vx: (Math.random() - 0.5) * 220,
+                            vy: (Math.random() - 0.5) * 220,
+                            color: i % 2 === 0 ? '#22c55e' : '#fde047',
+                            size: 5 + Math.random() * 4,
+                            life: 0.75
+                        });
+                    }
+
+                    this.showPlayerToast(p.id, '✅ BENAR! TURBO 🚀', 'bg-emerald-500 text-white');
+                } else {
+                    // SALAH -> PENALTI 2,5 DETIK
+                    p.wrongCount++;
+                    p.state = 'penalty';
+                    p.penaltyTimer = 2.5;
+                    SoundManager.playWrong();
+                    this.updateStatusBadge(p, '⚠️ Penalti', 'bg-rose-100 text-rose-700');
+
+                    const penaltyEl = document.getElementById(`p-penalty-${p.id}`);
+                    const bar = document.getElementById(`p-penalty-bar-${p.id}`);
+                    if (bar) bar.style.width = '100%';
+                    const secEl = document.getElementById(`p-penalty-sec-${p.id}`);
+                    if (secEl) secEl.textContent = '2.5s';
+                    penaltyEl.classList.remove('hidden');
+
+                    const quad = document.getElementById(`quadrant-${p.id}`);
+                    quad.classList.remove('animate-shake');
+                    void quad.offsetWidth;
+                    quad.classList.add('animate-shake');
+                }
+            },
+
+            showPlayerToast(playerId, text, classes) {
+                const toast = document.getElementById(`p-toast-${playerId}`);
+                if (!toast) return;
+                toast.textContent = text;
+                toast.className = `absolute top-3 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-full font-display font-bold text-xs shadow-lg whitespace-nowrap animate-pop ${classes}`;
+                toast.classList.remove('hidden');
+                clearTimeout(toast._t);
+                toast._t = setTimeout(() => {
+                    toast.classList.add('hidden');
+                }, 1300);
+            },
+
+            triggerFinish(player) {
+                player.state = 'finished';
+                this.finishedCount++;
+                player.rank = this.finishedCount;
+                player.finishTime = this.raceElapsed;
+                SoundManager.playFinish(player.rank);
+                this.updateStatusBadge(player, `🏆 Juara ${player.rank}`, 'bg-yellow-300 text-slate-900');
+
+                const colors = ['#facc15', '#ef4444', '#3b82f6', '#22c55e', '#ec4899'];
+                for (let i = 0; i < 36; i++) {
+                    player.confetti.push({
+                        x: Math.random() * 400,
+                        y: Math.random() * -200,
+                        vy: 75 + Math.random() * 100,
+                        size: 5 + Math.random() * 5,
+                        color: colors[i % colors.length],
+                        phase: Math.random() * Math.PI * 2
+                    });
+                }
+
+                const rankText = player.rank <= 3 ? `JUARA ${player.rank}!` : `POSISI ${player.rank}!`;
+                document.getElementById(`p-finish-rank-${player.id}`).textContent = rankText;
+                document.getElementById(`p-finish-time-${player.id}`).textContent = `Waktu: ${App.formatTime(player.finishTime)}`;
+                document.getElementById(`p-finish-${player.id}`).classList.remove('hidden');
+
+                const posEl = document.getElementById(`p-pos-${player.id}`);
+                if (posEl) {
+                    posEl.textContent = `🏁 Finish`;
+                    posEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-yellow-300 text-slate-900 shrink-0';
+                }
+
+                if (this.finishedCount >= this.players.length) {
+                    document.getElementById('race-complete-banner').classList.remove('hidden');
+                    this.autoResultTimer = setTimeout(() => {
+                        if (this.running) App.goToResults();
+                    }, 2200);
+                }
+            },
+
+            /* =====================================================
+               RENDERING 4 KANVAS LINTASAN VERTIKAL (60FPS LANCAR)
+               Mobil melaju dari bawah ke atas, jalan raya vertikal
+               ===================================================== */
+            renderAllVerticalCanvases() {
+                const timeSec = performance.now() / 1000;
+
+                this.players.forEach(p => {
+                    const canvas = document.getElementById(`canvas-p-${p.id}`);
+                    if (!canvas) return;
+                    const rect = canvas.getBoundingClientRect();
+                    if (rect.width === 0 || rect.height === 0) return;
+
+                    const dpr = window.devicePixelRatio || 1;
+                    const targetW = Math.floor(rect.width * dpr);
+                    const targetH = Math.floor(rect.height * dpr);
+                    if (canvas.width !== targetW || canvas.height !== targetH) {
+                        canvas.width = targetW;
+                        canvas.height = targetH;
+                    }
+
+                    const ctx = canvas.getContext('2d');
+                    ctx.save();
+                    ctx.scale(dpr, dpr);
+
+                    const w = rect.width;
+                    const h = rect.height;
+
+                    // 1. Rumput Hijau Cerah (Kiri & Kanan Jalan)
+                    ctx.fillStyle = '#4ade80';
+                    ctx.fillRect(0, 0, w, h);
+
+                    // Strip rumput berpola bergerak ke bawah (efek kecepatan)
+                    const grassBandH = 44;
+                    const grassOffset = ((p.roadScroll % (grassBandH * 2)) + grassBandH * 2) % (grassBandH * 2);
+                    ctx.fillStyle = '#22c55e';
+                    for (let y = -grassBandH * 2; y < h + grassBandH; y += grassBandH * 2) {
+                        ctx.fillRect(0, y + grassOffset, w, grassBandH);
+                    }
+
+                    // 2. Jalan Raya Aspal Vertikal di Tengah
+                    const roadW = Math.min(w * 0.66, 220);
+                    const roadX = (w - roadW) / 2;
+                    ctx.fillStyle = '#334155';
+                    ctx.fillRect(roadX, 0, roadW, h);
+
+                    // Bahu Jalan / Garis Tepi Putih
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+                    ctx.fillRect(roadX + 8, 0, 3, h);
+                    ctx.fillRect(roadX + roadW - 11, 0, 3, h);
+
+                    // Kerb Merah-Putih Vertikal di Sisi Kiri & Kanan Jalan
+                    const curbH = 26;
+                    const curbOffset = ((p.roadScroll % (curbH * 2)) + curbH * 2) % (curbH * 2);
+                    for (let i = -2; i < Math.ceil(h / curbH) + 3; i++) {
+                        const cy = i * curbH + curbOffset - curbH * 2;
+                        ctx.fillStyle = (i % 2 === 0) ? '#ef4444' : '#ffffff';
+                        ctx.fillRect(roadX - 7, cy, 7, curbH);
+                        ctx.fillRect(roadX + roadW, cy, 7, curbH);
+                    }
+
+                    // Garis Marka Jalan Putus-Putus Vertikal di Tengah
+                    const dashSpan = 64;
+                    const dashOffset = ((p.roadScroll % dashSpan) + dashSpan) % dashSpan;
+                    ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
+                    for (let y = -dashSpan; y < h + dashSpan; y += dashSpan) {
+                        ctx.fillRect(w / 2 - 2.5, y + dashOffset, 5, 32);
+                    }
+
+                    // 3. Pohon Low-Poly & Batu Dekorasi di Pinggir Rumput Kiri & Kanan
+                    const treeSpan = 120;
+                    const treeOffset = ((p.roadScroll % treeSpan) + treeSpan) % treeSpan;
+                    const leftMargin = roadX - 7;
+                    const rightStart = roadX + roadW + 7;
+
+                    for (let i = -1; i < Math.ceil(h / treeSpan) + 2; i++) {
+                        const ty = i * treeSpan + treeOffset - treeSpan;
+                        // Pohon sisi kiri (jika cukup ruang)
+                        if (leftMargin > 20) {
+                            const txL = leftMargin * 0.48;
+                            ctx.beginPath();
+                            ctx.arc(txL, ty + 6, 13, 0, Math.PI * 2);
+                            ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+                            ctx.fill();
+
+                            // Mahkota pohon low-poly (segi enam / segitiga berlapis)
+                            ctx.beginPath();
+                            ctx.moveTo(txL, ty - 14);
+                            ctx.lineTo(txL + 13, ty + 6);
+                            ctx.lineTo(txL - 13, ty + 6);
+                            ctx.closePath();
+                            ctx.fillStyle = '#15803d';
+                            ctx.fill();
+
+                            ctx.beginPath();
+                            ctx.moveTo(txL, ty - 14);
+                            ctx.lineTo(txL + 13, ty + 6);
+                            ctx.lineTo(txL, ty + 6);
+                            ctx.closePath();
+                            ctx.fillStyle = '#166534';
+                            ctx.fill();
+                        }
+
+                        // Pohon sisi kanan (offset setengah span agar alami)
+                        const tyR = ty + treeSpan * 0.5;
+                        if (w - rightStart > 20) {
+                            const txR = rightStart + (w - rightStart) * 0.52;
+                            ctx.beginPath();
+                            ctx.arc(txR, tyR + 6, 13, 0, Math.PI * 2);
+                            ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+                            ctx.fill();
+
+                            ctx.beginPath();
+                            ctx.moveTo(txR, tyR - 14);
+                            ctx.lineTo(txR + 13, tyR + 6);
+                            ctx.lineTo(txR - 13, tyR + 6);
+                            ctx.closePath();
+                            ctx.fillStyle = '#15803d';
+                            ctx.fill();
+
+                            ctx.beginPath();
+                            ctx.moveTo(txR, tyR - 14);
+                            ctx.lineTo(txR + 13, tyR + 6);
+                            ctx.lineTo(txR, tyR + 6);
+                            ctx.closePath();
+                            ctx.fillStyle = '#166534';
+                            ctx.fill();
+                        }
+                    }
+
+                    // 4. Posisi Mobil & Objek Lintasan Vertikal (Melaju dari Bawah ke Atas)
+                    const carX = w * 0.5 + (p.state === 'driving' ? Math.sin(timeSec * 14 + p.id) * 1.2 : 0);
+                    const carY = h * 0.76;
+                    const pxPerDistUnit = Math.max(22, h * 0.048);
+
+                    // Garis Finish Horizontal (pada jarak 100)
+                    const finishY = carY - (100 - p.distance) * pxPerDistUnit - 44;
+                    if (finishY > -60 && finishY < h + 60) {
+                        const sq = 12;
+                        const cols = Math.ceil(roadW / sq);
+                        const rows = 3;
+                        for (let r = 0; r < rows; r++) {
+                            for (let c = 0; c < cols; c++) {
+                                ctx.fillStyle = (r + c) % 2 === 0 ? '#ffffff' : '#0f172a';
+                                const cellW = Math.min(sq, roadX + roadW - (roadX + c * sq));
+                                ctx.fillRect(roadX + c * sq, finishY + r * sq, cellW, sq);
+                            }
+                        }
+                        // Spanduk FINISH di atas garis
+                        ctx.fillStyle = '#ef4444';
+                        ctx.fillRect(roadX + roadW * 0.2, finishY - 22, roadW * 0.6, 18);
+                        ctx.fillStyle = '#ffffff';
+                        ctx.font = 'bold 11px Fredoka, sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText('🏁 FINISH 🏁', w / 2, finishY - 13);
+                        ctx.textAlign = 'start';
+                        ctx.textBaseline = 'alphabetic';
+                    }
+
+                    // 4 Pos Kotak Tanda Tanya ('?') Emas Mendekat dari Atas
+                    CHECKPOINTS.forEach((cpDist, cpIdx) => {
+                        if (cpIdx < p.nextCheckpointIdx) return;
+                        const boxY = carY - (cpDist - p.distance) * pxPerDistUnit - 46;
+                        if (boxY > -50 && boxY < h + 50) {
+                            const pulse = 1 + Math.sin(timeSec * 6 + cpIdx) * 0.06;
+                            const boxSize = Math.min(42, Math.max(32, roadW * 0.24)) * pulse;
+                            const boxX = w / 2;
+
+                            // Bayangan kotak
+                            ctx.beginPath();
+                            ctx.ellipse(boxX, boxY + boxSize * 0.55, boxSize * 0.48, 6, 0, 0, Math.PI * 2);
+                            ctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
+                            ctx.fill();
+
+                            // Kotak Emas Berkilau
+                            ctx.save();
+                            ctx.shadowColor = '#facc15';
+                            ctx.shadowBlur = 14;
+                            ctx.fillStyle = '#f59e0b';
+                            ctx.fillRect(boxX - boxSize / 2, boxY - boxSize / 2, boxSize, boxSize);
+                            ctx.fillStyle = '#fde047';
+                            ctx.fillRect(boxX - boxSize / 2 + 3, boxY - boxSize / 2 + 3, boxSize - 6, boxSize - 6);
+                            ctx.strokeStyle = '#78350f';
+                            ctx.lineWidth = 2.5;
+                            ctx.strokeRect(boxX - boxSize / 2, boxY - boxSize / 2, boxSize, boxSize);
+                            ctx.restore();
+
+                            // Tanda Tanya '?'
+                            ctx.fillStyle = '#78350f';
+                            ctx.font = `bold ${Math.floor(boxSize * 0.68)}px Fredoka, sans-serif`;
+                            ctx.textAlign = 'center';
+                            ctx.textBaseline = 'middle';
+                            ctx.fillText('?', boxX, boxY + 1);
+                            ctx.textAlign = 'start';
+                            ctx.textBaseline = 'alphabetic';
+                        }
+                    });
+
+                    // Garis Kecepatan Vertikal saat Turbo Boost
+                    if (p.boostTimer > 0) {
+                        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+                        ctx.lineWidth = 2;
+                        for (let i = 0; i < 6; i++) {
+                            const lx = roadX + 14 + ((i * 37) % Math.max(20, roadW - 28));
+                            const ly = ((timeSec * 950 + i * 110) % (h + 60)) - 30;
+                            ctx.beginPath();
+                            ctx.moveTo(lx, ly);
+                            ctx.lineTo(lx, ly + 38);
+                            ctx.stroke();
+                        }
+                    }
+
+                    // 5. Gambar Mobil Low-Poly Vertikal (Menghadap Atas)
+                    const carScale = Math.min(1.1, Math.max(0.76, roadW / 185));
+                    drawLowPolyCarVertical(
+                        ctx,
+                        carX,
+                        carY,
+                        carScale,
+                        p.carId,
+                        p.boostTimer > 0,
+                        p.state === 'penalty',
+                        timeSec
+                    );
+
+                    // 6. Partikel Percikan
+                    p.particles.forEach(pt => {
+                        ctx.fillStyle = pt.color;
+                        ctx.globalAlpha = Math.max(0, pt.life * 1.4);
+                        ctx.fillRect(carX + pt.x, carY - 36 + pt.y, pt.size, pt.size);
+                    });
+                    ctx.globalAlpha = 1;
+
+                    // 7. Konfeti Finish
+                    if (p.state === 'finished') {
+                        p.confetti.forEach(cf => {
+                            ctx.fillStyle = cf.color;
+                            ctx.fillRect(cf.x % w, cf.y % h, cf.size, cf.size * 0.6);
+                        });
+                    }
+
+                    ctx.restore();
+                });
+            }
+        };
+
+        /* =========================================================
+           9. INISIALISASI SAAT WINDOW LOAD
+           ========================================================= */
+        window.onload = function () {
+            App.init();
+        };
+    </script>
+</body>
+</html>
